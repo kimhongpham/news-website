@@ -1,7 +1,5 @@
-// api/v1/controllers/subscriptionController.js
-
-const Subscription = require('../../../models/Subscription');
-const { sendResponse } = require('../../../utils/response');
+const Subscription = require('../models/Subscription');
+const { sendResponse } = require('../utils/response');
 
 const subscriptionController = {
     async subscribe(req, res) {

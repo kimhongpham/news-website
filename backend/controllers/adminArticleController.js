@@ -1,7 +1,7 @@
 // api/v1/controllers/adminArticleController.js
 
-const Article = require('../../../models/Article');
-const { sendResponse } = require('../../../utils/response');
+const Article = require("../models/Article");
+const { sendResponse } = require("../utils/response");
 
 const adminArticleController = {
     // FR6: Quản lý bài viết (Admin)

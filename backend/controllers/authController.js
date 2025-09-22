@@ -1,7 +1,5 @@
-// api/v1/controllers/authController.js
-
-const User = require('../../../models/User');
-const { sendResponse } = require('../../../utils/response');
+const User = require('../models/User');
+const { sendResponse } = require('../utils/response');
 const jwt = require('jsonwebtoken');
 
 const authController = {

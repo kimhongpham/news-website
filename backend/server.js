@@ -2,8 +2,8 @@
 const http = require('http');
 const url = require('url');
 const db = require('./utils/db'); // Correctly import the single instance
-const handlePublicRoutes = require('./api/v1/routes/public');
-const handleAdminRoutes = require('./api/v1/routes/admin');
+const handlePublicRoutes = require("./routes/public");
+const handleAdminRoutes = require("./routes/admin");
 const { notFoundHandler } = require('./middlewares/errorHandler');
 
 const PORT = process.env.PORT || 3000;

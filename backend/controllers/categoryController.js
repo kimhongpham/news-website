@@ -1,7 +1,5 @@
-// api/v1/controllers/categoryController.js
-
-const Category = require('../../../models/Category');
-const { sendResponse } = require('../../../utils/response');
+const Category = require('../models/Category');
+const { sendResponse } = require('../utils/response');
 
 const categoryController = {
     // FR1: Người dùng xem danh sách chuyên mục

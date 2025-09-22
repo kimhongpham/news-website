@@ -1,100 +1,125 @@
-// models/Article.js
 const db = require('../utils/db');
 
 class Article {
-    constructor(data) {
-        this.id = data.id || null;
-        this.title = data.title;
-        this.content = data.content;
-        this.categoryId = data.category_id;
-        this.authorId = data.author_id;
-        this.status = data.status || 'draft';
-        this.createdAt = data.created_at || new Date();
+    constructor({ id, title, description, image_url, content, main_category_id, author_id, status, created_at }) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.image_url = image_url;
+        this.content = content;
+        this.main_category_id = main_category_id;
+        this.author_id = author_id;
+        this.status = status;
+        this.created_at = created_at;
     }
 
-    validate() {
-        if (!this.title || this.title.length < 5 || this.title.length > 200) {
-            throw new Error('Tiêu đề phải dài từ 5 đến 200 ký tự.');
+    static async getAll() {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            WHERE a.status = 'published'
+            ORDER BY a.created_at DESC
+        `);
+        return rows;
+    }
+    
+    static async getById(id) {
+        const [rows] = await db.query(`
+            SELECT 
+                a.*,
+                u.full_name AS author_name,
+                c_main.name AS main_category_name
+            FROM articles AS a
+            LEFT JOIN users AS u ON a.author_id = u.id
+            LEFT JOIN categories AS c_main ON a.main_category_id = c_main.id
+            WHERE a.id = ? AND a.status = 'published'`,
+            [id]
+        );
+        if (rows.length === 0) {
+            return null;
         }
-        if (!this.content || this.content.length < 20) {
-            throw new Error('Nội dung phải có ít nhất 20 ký tự.');
-        }
-        if (!this.categoryId) {
-            throw new Error('Bài viết phải thuộc một chuyên mục.');
-        }
+
+        const article = rows[0];
+
+        // Lấy các chủ đề phụ của bài viết
+        const [subCategories] = await db.query(`
+            SELECT c.name, c.id
+            FROM article_categories AS ac
+            JOIN categories AS c ON ac.category_id = c.id
+            WHERE ac.article_id = ?`,
+            [id]
+        );
+
+        // Hợp nhất dữ liệu để trả về một đối tượng duy nhất
+        article.sub_categories = subCategories;
+
+        return article;
     }
 
-    isPublished() {
-        return this.status === 'published';
-    }
-
-    canBePublished() {
-        try {
-            this.validate();
-            return true;
-        } catch {
-            return false;
-        }
-    }
-
-    async save() {
-        this.validate();
-        if (this.id) {
-            const sql = `
-                UPDATE articles 
-                SET title=?, content=?, category_id=?, author_id=?, status=?
-                WHERE id=?
-            `;
-            await db.query(sql, [this.title, this.content, this.categoryId, this.authorId, this.status, this.id]);
-        } else {
-            const sql = `
-                INSERT INTO articles (title, content, category_id, author_id, status) 
-                VALUES (?, ?, ?, ?, ?)
-            `;
-            const [result] = await db.query(sql, [this.title, this.content, this.categoryId, this.authorId, this.status]);
-            this.id = result.insertId;
-        }
-        return this;
-    }
-
-    async delete() {
-        if (!this.id) {
-            throw new Error("Bài viết phải có ID để xóa.");
-        }
-        const sql = `DELETE FROM articles WHERE id=?`;
-        await db.query(sql, [this.id]);
-    }
-
-    static async findById(id) {
-        const sql = `SELECT * FROM articles WHERE id=?`;
-        const [rows] = await db.query(sql, [id]);
-        if (rows.length === 0) return null;
-        return new Article(rows[0]);
-    }
-
-    static async findAll() {
-        const sql = `SELECT * FROM articles ORDER BY created_at DESC`;
-        const [rows] = await db.query(sql);
-        return rows.map(row => new Article(row));
-    }
-
-    // 🔎 Tìm bài viết theo category
-    static async findByCategory(categoryId) {
-        const sql = `SELECT * FROM articles WHERE category_id=? ORDER BY created_at DESC`;
-        const [rows] = await db.query(sql, [categoryId]);
-        return rows.map(row => new Article(row));
-    }
-
-    // 🔎 Tìm kiếm bài viết theo từ khóa trong title hoặc content
-    static async search(keyword) {
-        const sql = `
-            SELECT * FROM articles 
-            WHERE title LIKE ? OR content LIKE ?
+    static async getRelatedArticles(articleId, mainCategoryId) {
+        const [rows] = await db.query(`
+            SELECT id, title, image_url, created_at
+            FROM articles
+            WHERE main_category_id = ? AND id != ? AND status = 'published'
             ORDER BY created_at DESC
-        `;
-        const likeKeyword = `%${keyword}%`;
-        const [rows] = await db.query(sql, [likeKeyword, likeKeyword]);
-        return rows.map(row => new Article(row));
+            LIMIT 5`,
+            [mainCategoryId, articleId]
+        );
+        return rows;
+    }
+
+    static async getByCategory(categoryId) {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            WHERE a.main_category_id = ? AND a.status = 'published'
+            ORDER BY a.created_at DESC`,
+            [categoryId]
+        );
+        return rows;
+    }
+
+    static async search(query) {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            WHERE 
+                (a.title LIKE ? OR a.content LIKE ? OR a.description LIKE ?)
+                AND a.status = 'published'
+            ORDER BY a.created_at DESC`,
+            [`%${query}%`, `%${query}%`, `%${query}%`]
+        );
+        return rows;
+    }
+
+    // Admin methods
+    static async create({ title, description, content, main_category_id, author_id, status = 'draft', sub_categories = [] }) {
+        const [result] = await db.query(
+            `INSERT INTO articles (title, description, content, main_category_id, author_id, status) VALUES (?, ?, ?, ?, ?, ?)`,
+            [title, description, content, main_category_id, author_id, status]
+        );
+        const articleId = result.insertId;
+
+        if (sub_categories.length > 0) {
+            const values = sub_categories.map(catId => [articleId, catId]);
+            await db.query(`INSERT INTO article_categories (article_id, category_id) VALUES ?`, [values]);
+        }
+        return { id: articleId };
     }
 }
 

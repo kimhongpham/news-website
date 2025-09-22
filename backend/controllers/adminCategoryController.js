@@ -1,7 +1,7 @@
 // api/v1/controllers/adminCategoryController.js
 
-const Category = require('../../../models/Category');
-const { sendResponse } = require('../../../utils/response');
+const Category = require('../../models/Category');
+const { sendResponse } = require('../../utils/response');
 
 const adminCategoryController = {
     // FR5: Admin quản lý danh mục (thêm)

@@ -1,7 +1,5 @@
-// api/v1/controllers/adminUserController.js
-
-const User = require('../../../models/User');
-const { sendResponse } = require('../../../utils/response');
+const User = require('../models/User');
+const { sendResponse } = require('../utils/response');
 
 const adminUserController = {
     // Lấy tất cả người dùng

@@ -1,0 +1,1 @@
+//validate input (vd: đăng ký email).
