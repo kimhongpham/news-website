@@ -10,6 +10,8 @@ const handlePublicRoutes = async (req, res) => {
   const method = req.method;
 
   try {
+    // ===== Giữ nguyên các Route hiện có =====
+
     // Route: Lấy bình luận đã duyệt của một bài viết
     const articleCommentsRegex = /^\/articles\/(\d+)\/comments$/;
     const articleCommentsMatch = path.match(articleCommentsRegex);
@@ -62,7 +64,28 @@ const handlePublicRoutes = async (req, res) => {
       return await categoryController.getAll(req, res);
     }
 
-    // Nếu không khớp route nào
+    // ===== Các Route Mới Thêm =====
+
+    // Route: Lấy 1 bài viết mới nhất cho Main Article (Yêu cầu 1)
+    if (method === "GET" && path === "/articles/latest") {
+      // Giả định articleController có hàm getLatest()
+      return await articleController.getLatest(req, res);
+    }
+
+    // Route: Lấy 5 bài nhiều comment nhất cho Top Stories (Yêu cầu 2)
+    if (method === "GET" && path === "/articles/top-commented") {
+      // Giả định articleController có hàm getTopCommented()
+      return await articleController.getTopCommented(req, res);
+    }
+
+    // Route: Lấy 3 bài viết ngẫu nhiên cho Today Stream (Yêu cầu 3)
+    if (method === "GET" && path === "/articles/random") {
+      req.query = Object.fromEntries(parsedUrl.searchParams.entries());
+      // Giả định articleController có hàm getRandom(limit)
+      return await articleController.getRandom(req, res);
+    }
+
+    // ===== Nếu không khớp route nào =====
     return false;
   } catch (err) {
     console.error("Lỗi định tuyến công khai:", err);

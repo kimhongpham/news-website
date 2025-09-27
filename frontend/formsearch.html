@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TheGRID - Home</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#0f0f0f; color:#fff; font-family: Arial, sans-serif; }
+    
+    .navbar { background-color: #0f0f0f; padding: 15px 0; border-bottom: 1px solid #333; }
+    .navbar-brand { 
+        font-size:32px;
+        font-weight:700;
+        letter-spacing:-0.5px;
+        color: #fff !important; /* Ensure logo text is white */
+    }
+    .navbar-brand .the{color:#ff4500}
+    .navbar-brand .grid{color:#fff}
+    .navbar-nav .nav-link { 
+        color: #999; 
+        font-weight: 500;
+        padding: 0 15px; /* Adjust spacing between nav items */
+    }
+    .navbar-nav .nav-link:hover { color: #fff; }
+    .btn-search, .btn-signin {
+        border-radius:20px; /* Make buttons more rounded */
+        padding: 8px 20px;
+        font-size: 14px;
+        margin-left: 10px;
+        border: 1px solid #ff4500; /* Orange border */
+        background-color: transparent; /* Transparent background */
+        color: #ff4500; /* Orange text */
+        transition: all 0.2s ease;
+    }
+    .logo { font-size: 24px; font-weight: bold; letter-spacing: -0.5px; }
+	.logo .the { color: #ff4500; }
+	.logo .grid { color: #ffffff; }
+    .btn-signin {
+        background-color: #ff4500; /* Filled orange for Sign In */
+        color: #fff; /* White text for Sign In */
+    }
+    .btn-search:hover {
+        background-color: #ff4500;
+        color: #fff;
+    }
+    .btn-signin:hover {
+        opacity: 0.9;
+    }
+
+    .search-box{max-width:700px;margin:80px auto;}
+    .search-box input{
+      border-radius:25px;
+      border:1px solid #ff4500;
+      background:#1a1a1a;
+      color:#fff;
+      padding: 12px 20px; /* Adjust padding for a taller input */
+    }
+    .search-box input::placeholder{color:#666}
+    .search-box button{
+      border-radius:25px;
+      border:1px solid #ff4500;
+      background:#ff4500;
+      color:#fff;
+      padding:12px 25px; /* Match padding of input */
+    }
+    
+    footer{background:#0f0f0f;border-top:1px solid #333; padding-top: 20px; padding-bottom: 20px;}
+    .footer-link{color:#999;text-decoration:none; font-size: 13px;} /* Adjust font size for footer links */
+    .footer-link:hover{color:#fff}
+    .footer-secondary .footer-link{color:#666; font-size: 12px;} /* Smaller for secondary links */
+    .footer-secondary .footer-link:hover{color:#999}
+    .text-secondary { color: #666 !important; font-size: 12px;} /* Smaller and darker for copyright */
+
+  </style>
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+  <!-- Header -->
+  <div class="menu">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container-fluid container col col-xl-10"> <!-- Added container for better alignment -->
+			          <a class="navbar-brand" href="index.html">
+                    <span>.</span>TheGRID
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0"> <!-- ms-auto to push nav items right, removed mx-auto -->
+                    <li class="nav-item"><a class="nav-link" href="formAI_Research.html">AI Research</a></li>
+                    <li class="nav-item"><a class="nav-link" href="formMachine_Learning.html">Machine Learning</a></li>
+                    <li class="nav-item"><a class="nav-link" href="formAI_Applications.html">AI Application</a></li>
+                    <li class="nav-item"><a class="nav-link" href="formEthics&Policy.html">Ethics & Policy</a></li>
+                    <li class="nav-item"><a class="nav-link" href="formSociety's_Future_of_Work.html">Society & Future of Work</a></li>
+                </ul>
+                <div class="d-flex">
+                    <a href="formsearch.html" class="btn btn-search">🔍 Search</a>
+                    <a href="formlogin.html" class="btn btn-signin">Sign in</a>
+                </div>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+  <!-- Search -->
+  <main class="flex-grow-1">
+    <div class="search-box text-center">
+      <form id="searchForm" class="d-flex">
+        <input id="searchInput" type="text" class="form-control me-2" placeholder="Search by article keyword, topic or author...">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto">
+    <div class="container py-3">
+      <div class="d-flex flex-wrap justify-content-center gap-3 mb-2">
+        <a href="#contact" class="footer-link">Contact</a>
+        <a href="#tip-us" class="footer-link">Tip us</a>
+        <a href="#community" class="footer-link">Community Guidelines</a>
+        <a href="#about" class="footer-link">About</a>
+        <a href="#ethics" class="footer-link">Ethics Statement</a>
+        <a href="#howilie" class="footer-link">HowlIie Rate and Review Products</a>
+      </div>
+      <div class="footer-secondary d-flex flex-wrap justify-content-center gap-3 mb-2">
+        <a href="#cookie-settings" class="footer-link">Cookie Settings</a>
+        <a href="#terms" class="footer-link">Terms of Use</a>
+        <a href="#privacy" class="footer-link">Privacy Notice</a>
+        <a href="#cookie-policy" class="footer-link">Cookie Policy</a>
+        <a href="#licensing" class="footer-link">Licensing FAQ</a>
+        <a href="#accessibility" class="footer-link">Accessibility</a>
+        <a href="#platform-status" class="footer-link">Platform Status</a>
+      </div>
+      <div class="text-center text-secondary small">2025 TheGRID</div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.getElementById("searchForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const keyword=document.getElementById("searchInput").value.trim();
+      if(keyword){
+        window.location.href="results.html?query="+encodeURIComponent(keyword);
+      }
+    });
+  </script>
+</body>
+</html>

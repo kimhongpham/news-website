@@ -121,6 +121,68 @@ class Article {
         }
         return { id: articleId };
     }
+
+        /**
+     * Lấy 1 bài viết mới nhất
+     */
+    static async getLatest() {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            WHERE a.status = 'published'
+            ORDER BY a.created_at DESC
+            LIMIT 1
+        `);
+        return rows[0] || null;
+    }
+
+    /**
+     * Lấy danh sách bài viết có nhiều bình luận nhất
+     * @param {number} limit  Số lượng cần lấy, mặc định 5
+     */
+    static async getTopCommented(limit = 5) {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name,
+                COUNT(cm.id) AS comment_count
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            LEFT JOIN comments AS cm ON cm.article_id = a.id AND cm.status = 'approved'
+            WHERE a.status = 'published'
+            GROUP BY a.id
+            ORDER BY comment_count DESC
+            LIMIT ?
+        `, [limit]);
+        return rows;
+    }
+
+    /**
+     * Lấy danh sách bài viết ngẫu nhiên
+     * @param {number} limit Số lượng cần lấy, mặc định 3
+     */
+    static async getRandom(limit = 3) {
+        const [rows] = await db.query(`
+            SELECT 
+                a.id, a.title, a.description, a.image_url, a.created_at,
+                c.name AS category_name,
+                u.full_name AS author_name
+            FROM articles AS a
+            JOIN categories AS c ON a.main_category_id = c.id
+            JOIN users AS u ON a.author_id = u.id
+            WHERE a.status = 'published'
+            ORDER BY RAND()
+            LIMIT ?
+        `, [limit]);
+        return rows;
+    }
 }
 
 module.exports = Article;

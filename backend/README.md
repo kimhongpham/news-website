@@ -79,7 +79,7 @@ node seed.js
   (thay 2 bằng article_id thực tế)
 
 - **Search articles**  
-  `GET http://localhost:3000/articles/search?keyword=node`
+  `GET http://localhost:3000/articles/search?q=AI`
 
 - **Submit a new comment**  
   `POST http://localhost:3000/comments`  

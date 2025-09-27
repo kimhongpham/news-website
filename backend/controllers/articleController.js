@@ -61,7 +61,53 @@ const getAll = async (req, res) => {
     }
 };
 
-// Admin methods
+// --- Public/General Access Methods ---
+
+/**
+ * Lấy bài viết mới nhất.
+ */
+const getLatest = async (req, res) => {
+    try {
+        // Giả định Article.getLatest() trả về một mảng bài viết (thường là 1 bài hoặc giới hạn)
+        const articles = await Article.getLatest();
+        sendResponse(res, 200, { data: articles });
+    } catch (err) {
+        console.error('Lỗi khi lấy bài viết mới nhất:', err);
+        sendResponse(res, 500, { error: 'Internal Server Error' });
+    }
+};
+
+/**
+ * Lấy danh sách bài viết có nhiều bình luận nhất.
+ */
+const getTopCommented = async (req, res) => {
+    try {
+        // Mặc định lấy 5 bài viết, hoặc có thể lấy từ req.query nếu cần linh hoạt hơn
+        const limit = parseInt(req.query.limit, 10) || 5; 
+        const articles = await Article.getTopCommented(limit);
+        sendResponse(res, 200, { data: articles });
+    } catch (err) {
+        console.error('Lỗi khi lấy top comment:', err);
+        sendResponse(res, 500, { error: 'Internal Server Error' });
+    }
+};
+
+/**
+ * Lấy các bài viết ngẫu nhiên.
+ */
+const getRandom = async (req, res) => {
+    try {
+        // Lấy giới hạn từ query string, mặc định là 3
+        const limit = parseInt(req.query.limit, 10) || 3;
+        const articles = await Article.getRandom(limit);
+        sendResponse(res, 200, { data: articles });
+    } catch (err) {
+        console.error('Lỗi khi lấy bài ngẫu nhiên:', err);
+        sendResponse(res, 500, { error: 'Internal Server Error' });
+    }
+};
+
+// --- Admin methods ---
 const create = async (req, res) => {
     try {
         const { title, description, content, main_category_id, sub_categories } = req.body;
@@ -92,5 +138,10 @@ module.exports = {
     getByCategory,
     search,
     getById,
-    create // Admin method
+    // New Public Methods
+    getLatest,
+    getTopCommented,
+    getRandom,
+    // Admin Method
+    create 
 };
