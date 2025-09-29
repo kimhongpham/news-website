@@ -1,5 +1,3 @@
-// utils/response.js
-
 /**
  * Gửi phản hồi JSON đến client.
  * @param {object} res Đối tượng phản hồi của Node.js.

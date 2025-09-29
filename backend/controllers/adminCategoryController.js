@@ -1,5 +1,3 @@
-// api/v1/controllers/adminCategoryController.js
-
 const Category = require('../../models/Category');
 const { sendResponse } = require('../../utils/response');
 

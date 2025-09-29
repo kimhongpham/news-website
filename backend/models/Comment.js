@@ -1,5 +1,3 @@
-// models/Comment.js
-
 const db = require('../utils/db');
 
 class Comment {
@@ -12,7 +10,6 @@ class Comment {
         this.createdAt = data.created_at || null;
     }
 
-    // --- Validation (tùy chọn) ---
     validate() {
         if (!this.articleId) {
             throw new Error("Bình luận phải liên kết với một bài viết.");
@@ -25,7 +22,6 @@ class Comment {
         }
     }
 
-    // --- Phương thức tương tác database (CRUD) ---
     async save() {
         // Áp dụng validation trước khi lưu
         this.validate();
@@ -107,7 +103,6 @@ class Comment {
         return rows.map(row => new Comment(row));
     }
     
-    // Thêm phương thức mới vào đây
     static async findApprovedByArticle(articleId) {
         const [rows] = await db.query(
             "SELECT id, content, created_at, user_id FROM comments WHERE article_id = ? AND status = 'approved' ORDER BY created_at ASC",

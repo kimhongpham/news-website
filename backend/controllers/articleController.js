@@ -83,7 +83,9 @@ const getLatest = async (req, res) => {
 const getTopCommented = async (req, res) => {
     try {
         // Mặc định lấy 5 bài viết, hoặc có thể lấy từ req.query nếu cần linh hoạt hơn
-        const limit = parseInt(req.query.limit, 10) || 5; 
+        const limit = (req.query && parseInt(req.query.limit, 10)) || 5; 
+        // HOẶC dùng cách đơn giản nhất để loại bỏ lỗi:
+        // const limit = 5;
         const articles = await Article.getTopCommented(limit);
         sendResponse(res, 200, { data: articles });
     } catch (err) {
@@ -138,10 +140,8 @@ module.exports = {
     getByCategory,
     search,
     getById,
-    // New Public Methods
     getLatest,
     getTopCommented,
     getRandom,
-    // Admin Method
     create 
 };

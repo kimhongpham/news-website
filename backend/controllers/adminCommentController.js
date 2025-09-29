@@ -1,5 +1,3 @@
-// api/v1/controllers/adminCommentController.js
-
 const Comment = require('../models/Comment');
 const { sendResponse } = require('../utils/response');
 

@@ -1,36 +1,38 @@
-require('dotenv').config();
-const mysql = require('mysql2/promise');
+require("dotenv").config();
+const mysql = require("mysql2/promise");
 
 class Database {
-constructor() {
-this.config = {
-host: process.env.DB_HOST || 'localhost',
-user: process.env.DB_USER || 'root',
-password: process.env.DB_PASS || '',
-multipleStatements: true,
-waitForConnections: true,
-connectionLimit: 10,
-queueLimit: 0
-};
-this.dbName = process.env.DB_NAME || 'news_website';
-this.pool = null; // Use a pool to manage connections
-}
-
-async createDatabase() {
-    const tempConnection = await mysql.createConnection(this.config);
-    try {
-        await tempConnection.query(`CREATE DATABASE IF NOT EXISTS \`${this.dbName}\`;`);
-        console.log(`✅ Database '${this.dbName}' ensured.`);
-    } finally {
-        await tempConnection.end();
+    constructor() {
+        this.config = {
+            host: process.env.DB_HOST || "localhost",
+            user: process.env.DB_USER || "root",
+            password: process.env.DB_PASS || "",
+            multipleStatements: true,
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0,
+        };
+        this.dbName = process.env.DB_NAME || "news_website";
+        this.pool = null;
     }
-}
 
-async createTables() {
-    const connection = await this.pool.getConnection();
-    try {
-        await connection.query(`USE \`${this.dbName}\`;`);
-        const schema = `
+    async createDatabase() {
+        const tempConnection = await mysql.createConnection(this.config);
+        try {
+            await tempConnection.query(
+                `CREATE DATABASE IF NOT EXISTS \`${this.dbName}\`;`
+            );
+            console.log(`Database '${this.dbName}' ensured.`);
+        } finally {
+            await tempConnection.end();
+        }
+    }
+
+    async createTables() {
+        const connection = await this.pool.getConnection();
+        try {
+            await connection.query(`USE \`${this.dbName}\`;`);
+            const schema = `
             -- Bảng users
             CREATE TABLE IF NOT EXISTS users (
               id INT PRIMARY KEY AUTO_INCREMENT,
@@ -45,7 +47,9 @@ async createTables() {
             -- Bảng categories
             CREATE TABLE IF NOT EXISTS categories (
               id INT PRIMARY KEY AUTO_INCREMENT,
-              name VARCHAR(100) NOT NULL
+              name VARCHAR(100) NOT NULL,
+              -- THÊM CỘT DESCRIPTION VỚI GIỚI HẠN KÝ TỰ 500
+              description VARCHAR(500) NULL 
             );
             
             -- Bảng articles
@@ -53,7 +57,7 @@ async createTables() {
               id INT PRIMARY KEY AUTO_INCREMENT,
               title VARCHAR(200) NOT NULL,
               description VARCHAR(500) NOT NULL,
-              image_url VARCHAR(255) NULL, -- Thêm cột để lưu URL ảnh đại diện của bài viết
+              image_url VARCHAR(255) NULL, 
               content TEXT NOT NULL,
               main_category_id INT,
               author_id INT,
@@ -91,47 +95,49 @@ async createTables() {
               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         `;
-    await connection.query(schema);
-    console.log('✅ All tables created successfully.');
-} finally {
-    connection.release(); // Always release the connection
-}
+            await connection.query(schema);
+            console.log("All tables created successfully.");
+        } finally {
+            connection.release();
+        }
+    }
 
-}
+    // Phương thức để lấy một kết nối từ pool
+    async getConnection() {
+        if (!this.pool) {
+            throw new Error(
+                "Connection pool is not initialized. Please call 'init()' first."
+            );
+        }
+        return this.pool.getConnection();
+    }
 
-// Phương thức để lấy một kết nối từ pool
-async getConnection() {
-if (!this.pool) {
-throw new Error("Connection pool is not initialized. Please call 'init()' first.");
-}
-return this.pool.getConnection();
-}
+    // Phương thức tiện ích để thực hiện truy vấn
+    async query(sql, params) {
+        if (!this.pool) {
+            throw new Error(
+                "Connection pool is not initialized. Please call 'init()' first."
+            );
+        }
+        // Sử dụng pool.execute() thay vì pool.query() cho truy vấn có tham số
+        return this.pool.execute(sql, params);
+    }
 
-// Phương thức tiện ích để thực hiện truy vấn
-async query(sql, params) {
-if (!this.pool) {
-throw new Error("Connection pool is not initialized. Please call 'init()' first.");
-}
-return this.pool.execute(sql, params);
-}
+    async init() {
+        try {
+            await this.createDatabase();
 
-async init() {
-try {
-await this.createDatabase();
+            this.config.database = this.dbName;
+            this.pool = mysql.createPool(this.config);
 
-    this.config.database = this.dbName;
-    this.pool = mysql.createPool(this.config);
+            await this.createTables();
 
-    await this.createTables();
-
-    console.log('✅ Database and tables are ready.');
-} catch (err) {
-    console.error('❌ Lỗi khi khởi tạo database/tables:', err);
-    throw err;
-}
-
-}
-
+            console.log("Database and tables are ready.");
+        } catch (err) {
+            console.error("Lỗi khi khởi tạo database/tables:", err);
+            throw err;
+        }
+    }
 }
 
 const db = new Database();

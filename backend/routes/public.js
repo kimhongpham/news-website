@@ -10,8 +10,6 @@ const handlePublicRoutes = async (req, res) => {
   const method = req.method;
 
   try {
-    // ===== Giữ nguyên các Route hiện có =====
-
     // Route: Lấy bình luận đã duyệt của một bài viết
     const articleCommentsRegex = /^\/articles\/(\d+)\/comments$/;
     const articleCommentsMatch = path.match(articleCommentsRegex);
@@ -64,24 +62,21 @@ const handlePublicRoutes = async (req, res) => {
       return await categoryController.getAll(req, res);
     }
 
-    // ===== Các Route Mới Thêm =====
-
-    // Route: Lấy 1 bài viết mới nhất cho Main Article (Yêu cầu 1)
+    // Route: Lấy 1 bài viết mới nhất cho Main Article
     if (method === "GET" && path === "/articles/latest") {
-      // Giả định articleController có hàm getLatest()
       return await articleController.getLatest(req, res);
     }
 
-    // Route: Lấy 5 bài nhiều comment nhất cho Top Stories (Yêu cầu 2)
+    // Route: Lấy 5 bài nhiều comment nhất cho Top Stories
     if (method === "GET" && path === "/articles/top-commented") {
-      // Giả định articleController có hàm getTopCommented()
+      // PHẢI TẠO req.query TRƯỚC KHI GỌI CONTROLLER
+      req.query = Object.fromEntries(parsedUrl.searchParams.entries());
       return await articleController.getTopCommented(req, res);
     }
 
-    // Route: Lấy 3 bài viết ngẫu nhiên cho Today Stream (Yêu cầu 3)
+    // Route: Lấy 3 bài viết ngẫu nhiên cho Today Stream
     if (method === "GET" && path === "/articles/random") {
       req.query = Object.fromEntries(parsedUrl.searchParams.entries());
-      // Giả định articleController có hàm getRandom(limit)
       return await articleController.getRandom(req, res);
     }
 

@@ -1,217 +1,119 @@
-// article.render.js - Render article content from backend
-
-// 👉 Khai báo URL backend API
 const API_BASE = "http://localhost:3000";
 
-// Get article ID from URL
-function getArticleIdFromUrl() {
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get('id');
+/* -------------------- Helper -------------------- */
+const q = id => document.getElementById(id);
+const fmtDate = d => new Date(d).toLocaleDateString("vi-VN", { year: "numeric", month: "long", day: "numeric" });
+
+/* -------------------- Render -------------------- */
+function renderCategories(cats) {
+    const el = q("categoriesList");
+    if (!el) return;
+    el.innerHTML = cats.map(c => `<a href="formcategory.html?id=${c.id}" class="nav-link">${c.name}</a>`).join("");
+}
+
+function renderArticle(a) {
+    if (q("pageTitle")) q("pageTitle").textContent = `TheGRID - ${a.title}`;
+    if (q("metaDescription")) q("metaDescription").setAttribute("content", a.description || "");
+    if (q("title")) q("title").textContent = a.title || "";
+    
+    // ĐÃ THÊM: In nội dung mô tả (description/excerpt) vào thẻ <p id="article_excerpt">
+    if (q("article_excerpt")) q("article_excerpt").textContent = a.description || "";
+
+    if (q("author_id")) q("author_id").textContent = a.author_name || "Unknown";
+    if (q("created_at")) q("created_at").textContent = fmtDate(a.created_at);
+    if (q("content")) q("content").innerHTML = a.content || "";
+    if (q("article_image")) q("article_image").src = a.image_url || "https://via.placeholder.com/800x400";
+
+    let catHtml = a.main_category_name ? `<a href="formcategory.html?id=${a.main_category_id}" class="category-tag">${a.main_category_name}</a>` : "";
+    if (a.sub_categories?.length) catHtml += a.sub_categories.map(c => `<a href="formcategory.html?id=${c.id}" class="category-tag">${c.name}</a>`).join("");
+    if (q("category_id")) q("category_id").innerHTML = catHtml;
+}
+
+function renderRelated(articles, currentId) {
+    const el = q("relatedArticlesContainer");
+    if (!el) return;
+    el.innerHTML = articles.filter(a => a.id !== currentId).slice(0, 5).map(a => `
+        <a href="formarticle.html?id=${a.id}" class="related-article">
+            <img src="${a.image_url || 'https://via.placeholder.com/80'}" alt="${a.title}" style="width:80px;height:80px;object-fit:cover;border-radius:4px;">
+            <div class="related-content"><h4 class="related-title">${a.title}</h4></div>
+        </a>
+    `).join("");
+}
+
+function renderComments(cs) {
+    const box = q("commentsContainer"), title = q("commentsTitle");
+    if (!box || !title) return;
+    title.textContent = `Comments (${cs.length})`;
+    box.innerHTML = cs.length
+        ? cs.map(c => `<div class="comment-item"><div class="comment-content">${c.content}</div></div>`).join("")
+        : `<p style="color:#999;">No comments yet. Be the first to comment!</p>`;
+}
+
+function showError(msg) {
+    if (q("title")) q("title").textContent = "Error";
+    if (q("content")) q("content").innerHTML = `<p class="text-danger">${msg}</p>`;
+}
+
+/* -------------------- API -------------------- */
+async function fetchJson(url, opts = {}) {
+    const res = await fetch(url, opts);
+    if (!res.ok) throw new Error(res.statusText);
+    return res.json();
+}
+const getArticle = id => fetchJson(`${API_BASE}/articles/${id}`).then(r => r.data || r);
+const getCats = () => fetchJson(`${API_BASE}/categories`).then(r => Array.isArray(r) ? r : (r.data || []));
+const getRelated = id => fetchJson(`${API_BASE}/articles/category/${id}`).then(r => Array.isArray(r) ? r : (r.data || []));
+const getComments = id => fetchJson(`${API_BASE}/articles/${id}/comments`).then(r => Array.isArray(r) ? r : (r.data || []));
+const postComment = (articleId, content) => fetchJson(`${API_BASE}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content, article_id: articleId })
+});
+
+/* -------------------- Logic chính -------------------- */
+function getArticleId() {
+    const id = new URLSearchParams(location.search).get("id");
     return id ? parseInt(id, 10) : null;
 }
 
-// Format date to a more readable format (e.g., "Ngày 24 tháng 9 năm 2025")
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
+async function loadDetails() {
+    const id = getArticleId();
+    if (!id) return showError("Thiếu ID bài viết (?id=1)");
+
+    try {
+        const article = await getArticle(id);
+        renderArticle(article);
+        renderCategories(await getCats());
+        renderRelated(await getRelated(article.main_category_id), id);
+        renderComments(await getComments(id));
+    } catch {
+        showError("Không thể tải bài viết.");
+    }
+}
+
+/* -------------------- Bình luận -------------------- */
+function initCommentEvents() {
+    const btnComment = q("commentButton");
+    const btnSubmit = q("submitComment");
+    const btnCancel = q("cancelComment");
+    const input = q("commentContent");
+    const form = q("commentForm");
+
+    btnComment?.addEventListener("click", () => form.style.display = "block");
+    btnCancel?.addEventListener("click", () => { form.style.display = "none"; if (input) input.value = ""; });
+    btnSubmit?.addEventListener("click", async () => {
+        if (!input || !input.value.trim()) return alert("Nội dung bình luận không được để trống.");
+        try {
+            const r = await postComment(getArticleId(), input.value.trim());
+            alert(r.message || "Đã gửi bình luận!");
+            form.style.display = "none"; input.value = "";
+            // Nếu muốn load lại ngay: renderComments(await getComments(getArticleId()));
+        } catch { alert("Gửi bình luận lỗi."); }
     });
 }
 
-// Load all categories into the sidebar
-async function loadCategories() {
-    try {
-        const response = await fetch(`${API_BASE}/categories`);
-        if (!response.ok) {
-            throw new Error('Failed to fetch categories');
-        }
-
-        const categories = await response.json();
-        const container = document.getElementById('categoriesList');
-
-        // Assuming the backend for categories returns an array of {id, name}
-        const html = categories.map(category => `
-            <li><a href="#">${category.name}</a></li>
-        `).join('');
-
-        container.innerHTML = html;
-    } catch (error) {
-        console.error('Error loading categories:', error);
-    }
-}
-
-// Render the main article content
-async function renderArticle(articleId) {
-    try {
-        const res = await fetch(`${API_BASE}/articles/${articleId}`);
-        if (!res.ok) {
-            throw new Error('Article not found');
-        }
-
-        const article = await res.json();
-
-        // Update page title and meta description
-        document.getElementById('pageTitle').textContent = `TheGRID - ${article.title}`;
-        document.getElementById('metaDescription').setAttribute('content', article.description || '');
-
-        // Populate article details
-        document.getElementById('title').textContent = article.title || '';
-        document.getElementById('author_id').textContent = article.author_name || 'Unknown';
-        document.getElementById('created_at').textContent = formatDate(article.created_at);
-        document.getElementById('content').innerHTML = article.content || '';
-
-        // Render category tags for the article
-        const categoryContainer = document.getElementById('category_id');
-        let categoryHtml = '';
-        if (article.main_category_name) {
-            categoryHtml += `<a href="#" class="category-tag">${article.main_category_name}</a>`;
-        }
-        if (article.sub_categories && article.sub_categories.length > 0) {
-            categoryHtml += article.sub_categories.map(cat =>
-                `<a href="#" class="category-tag">${cat.name}</a>`
-            ).join('');
-        }
-        categoryContainer.innerHTML = categoryHtml;
-
-        // After rendering the article, load related content
-        await loadRelatedArticles(article.main_category_id, articleId);
-        await loadComments(articleId);
-
-    } catch (error) {
-        console.error('Error loading article:', error);
-        document.getElementById('title').textContent = 'Article Not Found';
-        document.getElementById('content').innerHTML = '<p>Sorry, the article you are looking for could not be loaded or does not exist.</p>';
-    }
-}
-
-// Load related articles based on the main category
-async function loadRelatedArticles(categoryId, currentArticleId) {
-    try {
-        // Based on Article.js, this endpoint should get articles by category
-        const res = await fetch(`${API_BASE}/articles/category/${categoryId}`);
-        if (!res.ok) return;
-
-        const articles = await res.json();
-        const relatedArticlesContainer = document.getElementById('relatedArticlesContainer');
-
-        const html = articles
-            // Filter out the current article from the related list
-            .filter(article => article.id !== currentArticleId)
-            .slice(0, 5) // Limit to 5 related articles
-            .map(article => `
-                <a href="/formarticle.html?id=${article.id}" class="related-article-item">
-                    <img src="${article.image_url || 'https://via.placeholder.com/80'}" alt="${article.title}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 4px;">
-                    <div class="content">
-                        <h4>${article.title}</h4>
-                    </div>
-                </a>
-            `).join('');
-
-        relatedArticlesContainer.innerHTML = html;
-    } catch (error) {
-        console.error('Error loading related articles:', error);
-    }
-}
-
-// Load comments for the article
-async function loadComments(articleId) {
-    try {
-        // This endpoint is derived from Comment.js's findApprovedByArticle method
-        const res = await fetch(`${API_BASE}/articles/${articleId}/comments`);
-        if (!res.ok) return;
-
-        const comments = await res.json();
-        const container = document.getElementById('commentsContainer');
-        const commentsTitle = document.getElementById('commentsTitle');
-
-        commentsTitle.textContent = `Comments (${comments.length})`;
-
-        if (comments.length === 0) {
-            container.innerHTML = '<p style="color:#999;">No comments yet. Be the first to comment!</p>';
-            return;
-        }
-
-        const html = comments.map(comment => `
-            <div class="comment-item">
-                <div class="comment-content">${comment.content}</div>
-            </div>
-        `).join('');
-        container.innerHTML = html;
-    } catch (error) {
-        console.error('Error loading comments:', error);
-    }
-}
-
-// Handle new comment submission
-async function submitComment(articleId) {
-    const commentContent = document.getElementById('commentContent').value.trim();
-    if (!commentContent) {
-        alert('Comment content cannot be empty.');
-        return;
-    }
-
-    try {
-        // This endpoint is for creating a new comment
-        const response = await fetch(`${API_BASE}/comments`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content: commentContent, article_id: articleId }),
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-            alert(result.message || 'Comment submitted successfully! It will appear after approval.');
-            document.getElementById('commentForm').style.display = 'none';
-            document.getElementById('commentContent').value = '';
-            // We can optionally reload comments, but since they need approval, we might not.
-            // For now, we'll just hide the form.
-        } else {
-            alert(`Error: ${result.error || 'Failed to submit comment'}`);
-        }
-    } catch (error) {
-        console.error('Error submitting comment:', error);
-        alert('An unexpected error occurred. Please try again.');
-    }
-}
-
-// --- Main execution block ---
-document.addEventListener('DOMContentLoaded', () => {
-    const articleId = getArticleIdFromUrl();
-
-    if (!articleId) {
-        document.getElementById('title').textContent = 'Article ID Not Provided';
-        document.getElementById('content').innerHTML = '<p>Please provide a valid article ID in the URL (e.g., ?id=1).</p>';
-        return;
-    }
-
-    // Start loading all necessary data
-    renderArticle(articleId);
-    loadCategories();
-
-    // Attach event listeners for the comment section
-    const commentBtn = document.getElementById('commentButton');
-    const submitBtn = document.getElementById('submitComment');
-    const cancelBtn = document.getElementById('cancelComment');
-    const commentForm = document.getElementById('commentForm');
-
-    if (commentBtn) {
-        commentBtn.addEventListener('click', () => {
-            commentForm.style.display = 'block';
-        });
-    }
-
-    if (submitBtn) {
-        submitBtn.addEventListener('click', () => {
-            submitComment(articleId);
-        });
-    }
-
-    if (cancelBtn) {
-        cancelBtn.addEventListener('click', () => {
-            commentForm.style.display = 'none';
-        });
-    }
+/* -------------------- Khởi tạo -------------------- */
+document.addEventListener("DOMContentLoaded", () => {
+    loadDetails();
+    initCommentEvents();
 });

@@ -31,7 +31,7 @@ const authController = {
     // Đăng nhập
     async login(req, res) {
         try {
-            const { username, password } = req.body; // Thường dùng username hoặc email để đăng nhập
+            const { username, password } = req.body; 
 
             if (!username || !password) {
                 return sendResponse(res, 400, { error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' });

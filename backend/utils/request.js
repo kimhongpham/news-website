@@ -1,5 +1,3 @@
-// utils/request.js
-
 /**
  * Lấy và parse dữ liệu JSON từ body của request.
  * @param {object} req Đối tượng yêu cầu của Node.js.

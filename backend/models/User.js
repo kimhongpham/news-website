@@ -1,5 +1,3 @@
-// models/User.js
-
 const db = require('../utils/db');
 const bcrypt = require("bcrypt");
 
@@ -8,7 +6,7 @@ class User {
     this.id = data.id || null;
     this.username = data.username;
     this.email = data.email;
-    this.passwordHash = data.password_hash; // mapping đúng tên cột trong DB
+    this.passwordHash = data.password_hash;
     this.fullName = data.full_name || null;
     this.role = data.role || "reader";
     this.createdAt = data.created_at || null;
@@ -24,7 +22,6 @@ class User {
     return await bcrypt.compare(password, this.passwordHash);
   }
 
-  // --- Phương thức tương tác database ---
   async save() {
     if (this.password) {
       this.passwordHash = await bcrypt.hash(this.password, 10);
@@ -32,7 +29,6 @@ class User {
     }
 
     if (this.id) {
-      // ✅ sửa password -> password_hash
       const sql = `
                 UPDATE users 
                 SET username=?, email=?, password_hash=?, full_name=?, role=? 
@@ -47,7 +43,6 @@ class User {
         this.id,
       ]);
     } else {
-      // ✅ sửa password -> password_hash
       const sql = `
                 INSERT INTO users (username, email, password_hash, full_name, role) 
                 VALUES (?, ?, ?, ?, ?)
@@ -90,7 +85,6 @@ class User {
   static async findAll() {
     const sql = `SELECT * FROM users ORDER BY created_at DESC`;
     const [rows] = await db.query(sql);
-    // Lưu ý: không trả về password hash
     return rows.map((row) => {
       const user = new User(row);
       delete user.passwordHash;

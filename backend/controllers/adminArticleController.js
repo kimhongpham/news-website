@@ -1,5 +1,3 @@
-// api/v1/controllers/adminArticleController.js
-
 const Article = require("../models/Article");
 const { sendResponse } = require("../utils/response");
 

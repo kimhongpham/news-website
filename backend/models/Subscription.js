@@ -1,5 +1,3 @@
-// models/Subscription.js
-
 const db = require('../utils/db');
 
 class Subscription {
@@ -9,16 +7,13 @@ class Subscription {
         this.createdAt = data.created_at || null;
     }
 
-    // --- Phương thức nghiệp vụ và Validation ---
     validate() {
         if (!this.email || !this.email.includes('@')) {
             throw new Error("Email không hợp lệ.");
         }
     }
 
-    // --- Phương thức tương tác database ---
     async save() {
-        // Áp dụng validation trước khi lưu
         this.validate();
 
         // Kiểm tra xem email đã tồn tại chưa để tránh trùng lặp

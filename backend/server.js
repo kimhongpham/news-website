@@ -1,5 +1,3 @@
-// server.js
-
 const http = require('http');
 const url = require('url');
 const db = require('./utils/db'); 
@@ -43,7 +41,7 @@ const server = http.createServer(async (req, res) => {
 
         let handled = false;
 
-        if (path.startsWith('/api/v1/admin')) {
+        if (path.startsWith('/admin')) {
             handled = handleAdminRoutes(req, res);
         }
         
@@ -63,7 +61,7 @@ server.listen(PORT, async () => {
     try {
         await db.init();
     } catch (err) {
-        console.error('❌ Database connection error:', err);
+        console.error('Database connection error:', err);
         process.exit(1);
     }
 });
