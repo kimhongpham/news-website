@@ -5,7 +5,7 @@ const commentController = {
   // FR4: Bình luận dưới bài viết (Public)
   async create(req, res) {
     try {
-      const { articleId, userId, content } = req.body;
+      const { articleId, userId, content } = req.body; // Chỉ cần sử dụng req.body
       if (!articleId || !content) {
         return sendResponse(res, 400, {
           error: "Vui lòng điền đầy đủ thông tin bình luận.",
@@ -31,7 +31,7 @@ const commentController = {
   // Lấy danh sách bình luận đã duyệt của một bài viết (Public)
   async getApprovedByArticle(req, res) {
     try {
-      const { articleId } = req.params; // Successfully gets the value
+      const { articleId } = req.params; 
       const comments = await Comment.findApprovedByArticle(articleId);
       sendResponse(res, 200, { data: comments });
     } catch (err) {

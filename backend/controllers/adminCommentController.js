@@ -16,6 +16,11 @@ const adminCommentController = {
             const { id } = req.params;
             const { status } = req.body;
             
+            const validStatuses = ['pending', 'approved'];
+            if (!validStatuses.includes(status)) {
+                return sendResponse(res, 400, { error: 'Trạng thái không hợp lệ. Chỉ chấp nhận "pending" hoặc "approved".' });
+            }
+            
             const comment = await Comment.findById(id);
             if (!comment) {
                 return sendResponse(res, 404, { error: 'Không tìm thấy bình luận.' });
@@ -27,6 +32,30 @@ const adminCommentController = {
             sendResponse(res, 200, { message: 'Trạng thái bình luận đã được cập nhật.', data: comment });
         } catch (err) {
             sendResponse(res, 500, { error: err.message });
+        }
+    },
+    
+    // Hàm mới: Duyệt bình luận
+    async approve(req, res) {
+        try {
+            const { id } = req.params;
+            
+            const comment = await Comment.findById(id);
+            if (!comment) {
+                return sendResponse(res, 404, { error: 'Không tìm thấy bình luận.' });
+            }
+            
+            // Cố định trạng thái là 'approved'
+            comment.status = 'approved';
+            await comment.save();
+
+            sendResponse(res, 200, { 
+                message: 'Bình luận đã được duyệt thành công.', 
+                data: comment 
+            });
+        } catch (err) {
+            console.error('Lỗi khi duyệt bình luận:', err);
+            sendResponse(res, 500, { error: 'Internal Server Error.' });
         }
     },
 

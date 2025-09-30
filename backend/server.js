@@ -42,7 +42,7 @@ const server = http.createServer(async (req, res) => {
         let handled = false;
 
         if (path.startsWith('/admin')) {
-            handled = handleAdminRoutes(req, res);
+            handled = await handleAdminRoutes(req, res); // Cần có await
         }
         
         if (!handled) {
