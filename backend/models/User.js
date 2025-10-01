@@ -1,57 +1,68 @@
 const db = require('../utils/db');
-const bcrypt = require("bcrypt");
+const bcrypt = require('bcrypt');
+const { validateUsername, validateEmail, validatePassword } = require('../utils/validator'); 
+
+const SALT_ROUNDS = 10;
 
 class User {
     constructor(data) {
         this.id = data.id || null;
         this.username = data.username;
         this.email = data.email;
-        this.password = data.password;
-        this.fullName = data.full_name || null;
-        this.role = data.role || "reader";
+        this.password = data.password; // Mật khẩu đã hash
+        this.fullName = data.full_name || data.fullName;
+        this.role = data.role || 'reader';
         this.createdAt = data.created_at || null;
-        
-        if (data.raw_password) {
-            this.raw_password = data.raw_password;
+        this.rawPassword = data.raw_password || null; 
+    }
+
+    // --- Validation (Mới) ---
+    validate() {
+        if (!validateUsername(this.username)) {
+            throw new Error("Tên đăng nhập không hợp lệ (chỉ chấp nhận chữ cái, số, _, dài 3-20 ký tự).");
+        }
+        if (!validateEmail(this.email)) {
+            throw new Error("Email không hợp lệ.");
+        }
+        // Kiểm tra mật khẩu thô (chỉ cần khi đăng ký hoặc cập nhật mật khẩu)
+        if (!this.password && this.rawPassword && !validatePassword(this.rawPassword)) {
+            throw new Error("Mật khẩu không hợp lệ (ít nhất 6 ký tự).");
+        }
+        if (!this.fullName || this.fullName.length < 3) {
+            throw new Error("Tên đầy đủ phải có ít nhất 3 ký tự.");
         }
     }
 
-    // --- Phương thức nghiệp vụ ---
-    isAdmin() {
-        return this.role === "admin";
-    }
-
-    async comparePassword(password) {
-        if (!this.password) return false;
-        // Kiểm tra mật khẩu hash
-        return await bcrypt.compare(password, this.password);
-    }
-
+    // --- Phương thức Hashing & Lưu ---
     async save() {
-        // 1. Hash mật khẩu nếu đây là user mới hoặc mật khẩu được cập nhật
-        if (this.raw_password) {
-            // BĂM (hash) trước khi lưu vào database
-            this.password = await bcrypt.hash(this.raw_password, 10);
-            delete this.raw_password; // Loại bỏ mật khẩu chưa hash khỏi đối tượng
-        } else if (!this.password && !this.id) {
-             throw new Error("Không thể tạo người dùng nếu thiếu mật khẩu.");
+        // Bắt đầu bằng việc xác thực dữ liệu
+        this.validate(); 
+
+        // 1. Kiểm tra trùng lặp Username và Email trước khi lưu
+        const existingUsername = await User.findByUsername(this.username);
+        if (existingUsername && existingUsername.id !== this.id) {
+            throw new Error('Tên đăng nhập đã tồn tại.');
         }
 
-        // 2. Kiểm tra tính duy nhất (chỉ khi tạo mới)
-        if (!this.id) {
-             const existingByUsername = await User.findByUsername(this.username);
-             if (existingByUsername) {
-                 throw new Error("Tên đăng nhập đã tồn tại.");
-             }
-             const existingByEmail = await User.findByEmail(this.email);
-             if (existingByEmail) {
-                 throw new Error("Email đã tồn tại.");
-             }
+        const existingEmail = await User.findByEmail(this.email);
+        if (existingEmail && existingEmail.id !== this.id) {
+            throw new Error('Email đã tồn tại.');
+        }
+
+        // 2. Hashing mật khẩu nếu đây là tạo mới hoặc cập nhật mật khẩu
+        if (this.rawPassword) {
+            this.password = await bcrypt.hash(this.rawPassword, SALT_ROUNDS);
+            // Loại bỏ mật khẩu thô sau khi hash
+            this.rawPassword = null; 
+        } else if (!this.password && !this.id) {
+            // Không được tạo mới nếu không có mật khẩu
+            throw new Error("Không thể tạo người dùng nếu thiếu mật khẩu.");
         }
 
 
         // 3. Thực thi SQL
         if (this.id) {
+            // Cập nhật người dùng (bao gồm mật khẩu nếu đã hash)
             const sql = `
                 UPDATE users 
                 SET username=?, email=?, password=?, full_name=?, role=? 
@@ -60,36 +71,38 @@ class User {
             await db.query(sql, [
                 this.username,
                 this.email,
-                this.password, // Lưu mật khẩu đã hash
+                this.password, 
                 this.fullName,
                 this.role,
                 this.id,
             ]);
         } else {
+            // Tạo mới người dùng
             const sql = `
-                INSERT INTO users (username, email, password, full_name, role) 
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO users (username, email, password, full_name, role, created_at) 
+                VALUES (?, ?, ?, ?, ?, NOW())
             `;
             const [result] = await db.query(sql, [
                 this.username,
                 this.email,
-                this.password, // Lưu mật khẩu đã hash
+                this.password, 
                 this.fullName,
                 this.role,
             ]);
             this.id = result.insertId;
         }
+        
         return this;
     }
 
-    async delete() {
-        if (!this.id) {
-            throw new Error("Người dùng phải có ID để xóa.");
-        }
-        const sql = `DELETE FROM users WHERE id=?`;
-        const [result] = await db.query(sql, [this.id]);
-        return result.affectedRows > 0;
+    // --- Phương thức so sánh mật khẩu ---
+    async comparePassword(candidatePassword) {
+        if (!this.password) return false;
+        // So sánh mật khẩu thô từ input với mật khẩu đã hash trong DB
+        return await bcrypt.compare(candidatePassword, this.password);
     }
+
+    // --- Các phương thức tĩnh
 
     static async findById(id) {
         const sql = `SELECT * FROM users WHERE id=?`;

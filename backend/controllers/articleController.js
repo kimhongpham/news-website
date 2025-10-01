@@ -61,14 +61,11 @@ const getAll = async (req, res) => {
     }
 };
 
-// --- Public/General Access Methods ---
-
 /**
  * Lấy bài viết mới nhất.
  */
 const getLatest = async (req, res) => {
     try {
-        // Giả định Article.getLatest() trả về một mảng bài viết (thường là 1 bài hoặc giới hạn)
         const articles = await Article.getLatest();
         sendResponse(res, 200, { data: articles });
     } catch (err) {

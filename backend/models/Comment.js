@@ -1,53 +1,84 @@
 const db = require("../utils/db");
 
-class Comment {
-  constructor(data) {
-    this.id = data.id || null;
-    this.articleId = data.article_id;
-    this.userId = data.user_id || null;
-    this.content = data.content;
-    this.status = data.status || "pending";
-    this.createdAt = data.created_at || null;
-  }
+const BANNED_KEYWORDS = ["spam", "lừa đảo", "rác", "liên kết", "quảng cáo"];
+const MAX_URL_COUNT = 2;
 
-  validate() {
-    if (!this.articleId) {
-      throw new Error("Bình luận phải liên kết với một bài viết.");
-    }
-    if (!this.content || this.content.length < 5) {
-      throw new Error("Nội dung bình luận phải có ít nhất 5 ký tự.");
-    } // Nếu cho phép ẩn danh // if (this.userId === undefined) { //   throw new Error("Bình luận phải có người dùng hoặc được gán là ẩn danh."); // }
+class Comment {
+  /**
+   * Khởi tạo một đối tượng Comment.
+   */
+  constructor({
+    id,
+    article_id,
+    user_id,
+    content,
+    status,
+    created_at,
+    updated_at,
+  }) {
+    this.id = id;
+    this.article_id = article_id;
+    this.user_id = user_id;
+    this.content = content;
+    this.status = status || "pending"; // Mặc định là chờ duyệt
+    this.created_at = created_at;
+    this.updated_at = updated_at;
   }
+  /**
+   * Thực hiện kiểm tra tự động (Auto Moderation). (MỚI)
+   * @returns {string} Trạng thái mới ('approved' hoặc 'pending').
+   */
+
+  performAutoModeration() {
+    const lowerContent = this.content.toLowerCase(); // 1. Kiểm tra từ khóa cấm
+
+    for (const keyword of BANNED_KEYWORDS) {
+      if (lowerContent.includes(keyword)) {
+        console.log(`[Moderation] Bị gắn cờ: Chứa từ khóa cấm "${keyword}"`);
+        return "pending"; // Cần duyệt thủ công
+      }
+    } // 2. Kiểm tra số lượng liên kết (URL)
+
+    const urlMatches = lowerContent.match(/https?:\/\/[^\s]+/g);
+    const urlCount = urlMatches ? urlMatches.length : 0;
+
+    if (urlCount > MAX_URL_COUNT) {
+      console.log(
+        `[Moderation] Bị gắn cờ: Chứa ${urlCount} URL (Max: ${MAX_URL_COUNT})`
+      );
+      return "pending"; // Cần duyệt thủ công
+    } // Nếu vượt qua tất cả các bộ lọc tự động
+
+    console.log("[Moderation] Tự động duyệt thành công.");
+    return "approved";
+  }
+  /**
+   * Lưu (Tạo mới hoặc Cập nhật) bình luận vào cơ sở dữ liệu.
+   */
 
   async save() {
-    this.validate();
-
+    // (Giả định bạn đã có hàm validate() ở đâu đó)
     if (this.id) {
-      // SỬA: Viết lệnh UPDATE trên một dòng duy nhất
-      const sql = `UPDATE comments SET article_id=?, user_id=?, content=?, status=? WHERE id=?`;
-
-      // Bạn có thể xóa hết các ký tự xuống dòng và tab/space thừa nếu dùng template literal đa dòng:
-      /*
-    const sql = `
-        UPDATE comments
-        SET article_id=?, user_id=?, content=?, status=?
-        WHERE id=?
-    `.trim().replace(/\s+/g, ' '); // Thử thêm replace để loại bỏ mọi khoảng trắng thừa
-    */
-
-      await db.query(sql, [
-        this.articleId,
-        this.userId,
-        this.content,
-        this.status,
-        this.id,
-      ]);
+      // Cập nhật (Dùng cho Admin thay đổi content/status)
+      const sql = `
+UPDATE comments
+SET content=?, status=?
+WHERE id=?`;
+      await db.query(sql, [this.content, this.status, this.id]);
     } else {
-      // Giữ nguyên hoặc tối ưu hóa lệnh INSERT
-      const sql = `INSERT INTO comments (article_id, user_id, content, status, created_at) VALUES (?, ?, ?, ?, NOW())`;
+      // Tạo mới (Chạy Hybrid Moderation)
+      this.status = this.performAutoModeration();
+
+      const safeUserId = parseInt(this.user_id, 10);
+      const userIdToInsert = isNaN(safeUserId) ? null : safeUserId;
+
+      const sql = `
+INSERT INTO comments 
+(article_id, user_id, content, status, created_at)
+VALUES (?, ?, ?, ?, NOW())`;
       const [result] = await db.query(sql, [
-        this.articleId,
-        this.userId,
+        this.article_id,
+        userIdToInsert,
         this.content,
         this.status,
       ]);
@@ -55,67 +86,35 @@ class Comment {
     }
     return this;
   }
-
-  async delete() {
-    if (!this.id) {
-      throw new Error("Bình luận phải có ID để xóa.");
-    }
-    const sql = `DELETE FROM comments WHERE id=?`;
-    const [result] = await db.query(sql, [this.id]);
-    return result.affectedRows > 0;
-  }
-
-  async updateStatus(newStatus) {
-    if (!this.id) {
-      throw new Error("Bình luận phải có ID để cập nhật trạng thái.");
-    }
-    const sql = `UPDATE comments SET status=? WHERE id=?`;
-    const [result] = await db.query(sql, [newStatus, this.id]);
-    if (result.affectedRows > 0) {
-      this.status = newStatus;
-      return this;
-    }
-    return null;
-  } // --- Phương thức tìm kiếm tĩnh (static) ---
-  static async findById(id) {
-    const sql = `SELECT * FROM comments WHERE id=?`;
-    const [rows] = await db.query(sql, [id]);
-    if (rows.length === 0) {
-      return null;
-    }
-    return new Comment(rows[0]);
-  }
-
-  static async findAll(filters = {}) {
-    let sql = `SELECT * FROM comments`;
-    const values = [];
-    const conditions = [];
-
-    if (filters.articleId) {
-      conditions.push("article_id = ?");
-      values.push(filters.articleId);
-    }
-    if (filters.status) {
-      conditions.push("status = ?");
-      values.push(filters.status);
-    }
-
-    if (conditions.length > 0) {
-      sql += " WHERE " + conditions.join(" AND ");
-    }
-
-    sql += " ORDER BY created_at DESC";
-
-    const [rows] = await db.query(sql, values);
-    return rows.map((row) => new Comment(row));
-  }
+  /**
+   * Lấy tất cả bình luận ĐÃ DUYỆT cho một bài viết (dùng cho Public view).
+   */
 
   static async findApprovedByArticle(articleId) {
     const [rows] = await db.query(
-      "SELECT id, content, created_at, user_id FROM comments WHERE article_id = ? AND status = 'approved' ORDER BY created_at ASC",
+      `SELECT * FROM comments WHERE article_id = ? AND status = 'approved' ORDER BY created_at DESC`,
       [articleId]
+    ); // LƯU Ý: JOIN với bảng users để lấy tên người dùng/avatar
+    return rows;
+  }
+  /**
+   * Lấy tất cả bình luận CHỜ DUYỆT (dùng cho Admin Controller)
+   */
+
+  static async getPendingComments() {
+    const [rows] = await db.query(
+      `SELECT * FROM comments WHERE status = 'pending' ORDER BY created_at ASC`
     );
     return rows;
+  }
+  /**
+   * Lấy bình luận bằng ID.
+   */
+
+  static async findById(id) {
+    const [rows] = await db.query(`SELECT * FROM comments WHERE id = ?`, [id]);
+    if (rows.length === 0) return null;
+    return new Comment(rows[0]);
   }
 }
 

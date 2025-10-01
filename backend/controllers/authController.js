@@ -2,7 +2,7 @@ const User = require('../models/User');
 const { sendResponse } = require('../utils/response');
 const jwt = require('jsonwebtoken');
 
-// ⛔ LƯU Ý: Đảm bảo bạn đã cài đặt npm install jsonwebtoken và bcrypt
+// cài đặt npm install jsonwebtoken và bcrypt
 
 const authController = {
     // POST /auth/register
@@ -23,20 +23,39 @@ const authController = {
                 role: 'reader' // Mặc định
             });
 
-            await user.save(); // Thực hiện validation, hash và lưu vào DB
+            // Hàm save sẽ tự động gọi user.validate() và kiểm tra trùng lặp
+            await user.save(); 
+
+            // 1. Tạo JWT token sau khi đăng ký thành công (Tự động đăng nhập)
+            const token = jwt.sign(
+                { id: user.id, role: user.role, username: user.username },
+                process.env.JWT_SECRET || 'secret123', // Lấy SECRET KEY từ biến môi trường
+                { expiresIn: '1d' }
+            );
 
             // Loại bỏ hash mật khẩu trước khi trả về
             delete user.password;
 
             sendResponse(res, 201, { 
-                message: 'Đăng ký thành công.',
+                message: 'Đăng ký thành công và tự động đăng nhập.',
+                token, // Trả về token
                 user: { id: user.id, username: user.username, email: user.email, full_name: user.fullName, role: user.role } 
             });
         } catch (err) {
-            // Xử lý lỗi trùng lặp từ model
-            if (err.message.includes('Tên đăng nhập đã tồn tại') || err.message.includes('Email đã tồn tại')) {
-                return sendResponse(res, 409, { error: err.message });
+            // --- CẬP NHẬT LOGIC PHÂN LOẠI LỖI ---
+            const errorMessage = err.message;
+
+            // 1. Lỗi Validation (Do thiếu/sai định dạng đầu vào)
+            if (errorMessage.includes('không hợp lệ') || errorMessage.includes('phải có ít nhất')) {
+                return sendResponse(res, 400, { error: errorMessage });
             }
+
+            // 2. Lỗi Trùng lặp từ Model
+            if (errorMessage.includes('đã tồn tại')) {
+                return sendResponse(res, 409, { error: errorMessage });
+            }
+            
+            // 3. Lỗi Khác
             console.error("Lỗi đăng ký:", err);
             sendResponse(res, 500, { error: 'Lỗi server nội bộ.' });
         }
