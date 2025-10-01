@@ -43,6 +43,8 @@ function renderArticles(articles) {
             featured[i].querySelector(".featured-title-large").textContent = a.title;
             featured[i].querySelector(".featured-excerpt").textContent = a.description || "";
             featured[i].querySelector(".featured-meta").textContent = `${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}`;
+            const imgEl = featured[i].querySelector("img");
+            if (imgEl) imgEl.src = a.image_url || "default.jpg";
             featured[i].onclick = createClickHandler(a.id);
             featured[i].style.cursor = 'pointer';
         }   
@@ -54,6 +56,8 @@ function renderArticles(articles) {
         if (smallArticles[i]) {
             smallArticles[i].querySelector(".small-article-title").textContent = a.title;
             smallArticles[i].querySelector(".small-article-meta").textContent = `${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}`;
+            const imgEl = smallArticles[i].querySelector("img");
+            if (imgEl) imgEl.src = a.image_url || "default.jpg";
             smallArticles[i].onclick = createClickHandler(a.id);
             smallArticles[i].style.cursor = 'pointer';
         }
@@ -65,6 +69,8 @@ function renderArticles(articles) {
         largeFeatured.querySelector(".large-featured-title").textContent = articles[5].title;
         largeFeatured.querySelector(".featured-excerpt").textContent = articles[5].description || "";
         largeFeatured.querySelector(".featured-meta").textContent = `${articles[5].author_name || "Unknown"} • ${new Date(articles[5].created_at).toLocaleDateString()}`;
+        const imgEl = largeFeatured.querySelector("img");
+        if (imgEl) imgEl.src = articles[5].image_url || "default.jpg";
         largeFeatured.onclick = createClickHandler(articles[5].id);
         largeFeatured.style.cursor = 'pointer';
     }
@@ -75,6 +81,8 @@ function renderArticles(articles) {
         if (finalSmall[i]) {
             finalSmall[i].querySelector(".small-article-title").textContent = a.title;
             finalSmall[i].querySelector(".small-article-meta").textContent = `${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}`;
+            const imgEl = finalSmall[i].querySelector("img");
+            if (imgEl) imgEl.src = a.image_url || "default.jpg";
             finalSmall[i].onclick = createClickHandler(a.id);
             finalSmall[i].style.cursor = 'pointer';
         }
@@ -87,6 +95,8 @@ function renderArticles(articles) {
             popular[i].querySelector(".popular-number").textContent = i + 1;
             popular[i].querySelector(".popular-title").textContent = a.title;
             popular[i].querySelector(".popular-meta").textContent = `${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}`;
+            const imgEl = popular[i].querySelector("img");
+            if (imgEl) imgEl.src = a.image_url || "default.jpg";
             popular[i].onclick = createClickHandler(a.id);
             popular[i].style.cursor = 'pointer';
         }

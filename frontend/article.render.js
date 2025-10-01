@@ -67,7 +67,7 @@ const getComments = id => fetchJson(`${API_BASE}/articles/${id}/comments`).then(
 const postComment = (articleId, content) => fetchJson(`${API_BASE}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, article_id: articleId })
+    body: JSON.stringify({ content, articleId })
 });
 
 /* -------------------- Logic chính -------------------- */
@@ -100,15 +100,34 @@ function initCommentEvents() {
     const form = q("commentForm");
 
     btnComment?.addEventListener("click", () => form.style.display = "block");
-    btnCancel?.addEventListener("click", () => { form.style.display = "none"; if (input) input.value = ""; });
+
+    btnCancel?.addEventListener("click", () => {
+        form.style.display = "none";
+        if (input) input.value = "";
+    });
+
     btnSubmit?.addEventListener("click", async () => {
-        if (!input || !input.value.trim()) return alert("Nội dung bình luận không được để trống.");
+        if (!input || !input.value.trim()) {
+            return alert("Nội dung bình luận không được để trống.");
+        }
+
         try {
             const r = await postComment(getArticleId(), input.value.trim());
+            
+            // Hiển thị thông báo từ backend (approved hoặc pending)
             alert(r.message || "Đã gửi bình luận!");
-            form.style.display = "none"; input.value = "";
-            // Nếu muốn load lại ngay: renderComments(await getComments(getArticleId()));
-        } catch { alert("Gửi bình luận lỗi."); }
+
+            // Reset form
+            form.style.display = "none";
+            input.value = "";
+
+            // Chỉ load lại nếu comment đã được duyệt
+            if (r.data && r.data.status === "approved") {
+                renderComments(await getComments(getArticleId()));
+            }
+        } catch {
+            alert("Gửi bình luận lỗi.");
+        }
     });
 }
 

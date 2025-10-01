@@ -1,291 +1,226 @@
+// profile.js
 document.addEventListener('DOMContentLoaded', () => {
-    // --- Khai báo hằng số và biến ---
     const API_BASE = "http://localhost:3000";
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user'));
-
-    let originalProfileData = {}; // Lưu trữ dữ liệu gốc để có thể khôi phục khi nhấn "Cancel"
     const passwordModal = new bootstrap.Modal(document.getElementById('passwordModal'));
 
-    // --- Lấy các element trên trang ---
-    const messageDiv = document.getElementById('message');
-    
-    // Sections and Links
-    const sections = document.querySelectorAll('.profile-section');
-    const menuLinks = document.querySelectorAll('.menu-item');
-    const profileLink = document.getElementById('profileLink');
-    const logoutLink = document.getElementById('logoutLink');
-
-    // Profile Form Elements
-    const greetingHeader = document.querySelector('.greeting');
-    const profileForm = document.getElementById('profileForm');
-    const usernameInput = document.getElementById('username');
-    const fullNameInput = document.getElementById('fullName');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password'); // This is a fake input to trigger modal
-    
-    // Buttons
-    const editBtnContainer = document.querySelector('.button-group');
-    const saveBtn = document.getElementById('editEmailBtn'); // Renamed to saveBtn for clarity
-    const cancelBtn = document.getElementById('cancelBtn');
-
-    // Password Modal Elements
-    const savePasswordBtn = document.getElementById('savePasswordChange');
-    const currentPasswordInput = document.getElementById('currentPassword');
-    const newPasswordInput = document.getElementById('newPassword');
-    const confirmPasswordInput = document.getElementById('confirmPassword');
-
-    // --- Hàm tiện ích ---
-
-    /**
-     * Hiển thị thông báo cho người dùng
-     * @param {string} text Nội dung thông báo
-     * @param {string} type Loại thông báo ('success' hoặc 'danger')
-     */
-    function showMessage(text, type = 'danger') {
-        messageDiv.textContent = text;
-        messageDiv.className = `alert alert-${type} show`;
-        setTimeout(() => {
-            messageDiv.classList.remove('show');
-        }, 4000); // Ẩn thông báo sau 4 giây
+    if (!token || !user) {
+        handleLogout();
+        return;
     }
 
-    /**
-     * Hiển thị một section cụ thể và cập nhật menu active
-     * @param {string} sectionId ID của section cần hiển thị
-     */
-    function showSection(sectionId) {
-        // Hide all sections
-        sections.forEach(section => section.style.display = 'none');
-        // Show the target section
-        const activeSection = document.getElementById(sectionId);
-        if (activeSection) activeSection.style.display = 'block';
+    /* ==============================
+     *  SERVICE LAYER (OOP)
+     * ============================== */
+    class UserService {
+        constructor(baseUrl, token) {
+            this.baseUrl = baseUrl;
+            this.token = token;
+        }
 
-        // Update active state in menu
-        menuLinks.forEach(link => {
-            link.classList.remove('active');
-            if (link.id === sectionId.replace('Section', 'Link')) {
-                link.classList.add('active');
-            }
-        });
-    }
-    
-    /**
-     * Chuyển form sang chế độ chỉnh sửa
-     */
-    function enableEditMode() {
-        fullNameInput.readOnly = false;
-        emailInput.readOnly = false;
-        fullNameInput.focus();
-        editBtnContainer.innerHTML = `
-            <button type="submit" class="btn-save">Save Changes</button>
-            <button type="button" class="btn-cancel" id="cancelEditBtn">Cancel</button>
-        `;
-        // Gắn lại sự kiện cho nút cancel mới
-        document.getElementById('cancelEditBtn').addEventListener('click', disableEditMode);
-    }
+        async getProfile() {
+            return this.request(`/users/profile`, "GET");
+        }
 
-    /**
-     * Chuyển form về chế độ chỉ xem và khôi phục dữ liệu gốc
-     */
-    function disableEditMode() {
-        fullNameInput.readOnly = true;
-        emailInput.readOnly = true;
-        
-        // Khôi phục dữ liệu gốc
-        fullNameInput.value = originalProfileData.fullName;
-        emailInput.value = originalProfileData.email;
+        async updateProfile(data) {
+            return this.request(`/users/profile`, "PUT", data);
+        }
 
-        editBtnContainer.innerHTML = `
-            <button type="button" class="btn-save" id="editProfileBtn">Edit Profile</button>
-        `;
-        // Gắn lại sự kiện cho nút edit mới
-        document.getElementById('editProfileBtn').addEventListener('click', enableEditMode);
-    }
+        async changePassword(currentPassword, newPassword) {
+            return this.request(`/users/password`, "PUT", { currentPassword, newPassword });
+        }
 
-    // --- Hàm xử lý chính ---
-
-    /**
-     * Tải dữ liệu người dùng từ server
-     */
-    async function loadUserProfile() {
-        try {
-            const response = await fetch(`${API_BASE}/users/profile`, {
-                method: 'GET',
+        async request(path, method, body = null) {
+            const res = await fetch(this.baseUrl + path, {
+                method,
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${this.token}`
+                },
+                body: body ? JSON.stringify(body) : null
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Request failed");
+            return data;
+        }
+    }
+    
+
+    /* ==============================
+     *  UI CONTROLLER (OOP)
+     * ============================== */
+    class ProfilePage {
+        constructor(userService) {
+            this.userService = userService;
+
+            // DOM elements
+            this.messageDiv = document.getElementById('message');
+            this.sections = document.querySelectorAll('.profile-section');
+            this.menuLinks = document.querySelectorAll('.menu-item');
+            this.logoutLink = document.getElementById('logoutLink');
+            this.greetingHeader = document.querySelector('.greeting');
+            this.profileForm = document.getElementById('profileForm');
+            this.usernameInput = document.getElementById('username');
+            this.fullNameInput = document.getElementById('fullName');
+            this.emailInput = document.getElementById('email');
+            this.passwordInput = document.getElementById('password');
+            this.editBtnContainer = document.querySelector('.button-group');
+            this.savePasswordBtn = document.getElementById('savePasswordChange');
+            this.currentPasswordInput = document.getElementById('currentPassword');
+            this.newPasswordInput = document.getElementById('newPassword');
+            this.confirmPasswordInput = document.getElementById('confirmPassword');
+
+            this.originalProfileData = {};
+        }
+
+        init() {
+            this.loadProfile();
+            this.bindEvents();
+            this.showSection('profileSection');
+        }
+
+        showMessage(text, type = 'danger') {
+            this.messageDiv.textContent = text;
+            this.messageDiv.className = `alert alert-${type} show`;
+            setTimeout(() => {
+                this.messageDiv.classList.remove('show');
+            }, 4000);
+        }
+
+        showSection(sectionId) {
+            this.sections.forEach(section => section.style.display = 'none');
+            const activeSection = document.getElementById(sectionId);
+            if (activeSection) activeSection.style.display = 'block';
+
+            this.menuLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.id === sectionId.replace('Section', 'Link')) {
+                    link.classList.add('active');
                 }
             });
+        }
 
-            if (!response.ok) {
-                // Nếu token hết hạn hoặc không hợp lệ, đăng xuất
-                if (response.status === 401 || response.status === 403) {
-                    handleLogout();
-                }
-                throw new Error('Could not fetch profile data.');
+        async loadProfile() {
+            try {
+                const data = await this.userService.getProfile();
+                this.originalProfileData = {
+                    fullName: data.full_name,
+                    email: data.email
+                };
+
+                this.greetingHeader.textContent = `Hi there, ${data.full_name}!`;
+                this.usernameInput.value = data.username;
+                this.fullNameInput.value = data.full_name;
+                this.emailInput.value = data.email;
+
+                this.resetEditButton();
+            } catch (err) {
+                this.showMessage("Failed to load profile. Please login again.");
+                handleLogout();
             }
+        }
 
-            const data = await response.json();
-            
-            // Lưu dữ liệu gốc
-            originalProfileData = {
-                fullName: data.full_name,
-                email: data.email
+        async saveProfile(e) {
+            e.preventDefault();
+            const updatedData = {
+                fullName: this.fullNameInput.value,
+                email: this.emailInput.value
             };
 
-            // Điền dữ liệu vào form
-            greetingHeader.textContent = `Hi there, ${data.full_name}!`;
-            usernameInput.value = data.username;
-            fullNameInput.value = data.full_name;
-            emailInput.value = data.email;
-
-            // Thiết lập lại nút Edit ban đầu
-            editBtnContainer.innerHTML = `<button type="button" class="btn-save" id="editProfileBtn">Edit Profile</button>`;
-            document.getElementById('editProfileBtn').addEventListener('click', enableEditMode);
-
-        } catch (error) {
-            console.error('Error loading profile:', error);
-            showMessage('Failed to load your profile. Please try logging in again.');
+            try {
+                await this.userService.updateProfile(updatedData);
+                this.showMessage("Profile updated successfully!", "success");
+                this.originalProfileData = updatedData;
+                this.greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
+                this.disableEditMode();
+            } catch (err) {
+                this.showMessage(err.message);
+            }
         }
-    }
 
-    /**
-     * Xử lý cập nhật thông tin profile
-     */
-    async function handleProfileUpdate(e) {
-        e.preventDefault();
-        const updatedData = {
-            fullName: fullNameInput.value,
-            email: emailInput.value
-        };
+        async changePassword() {
+            const currentPassword = this.currentPasswordInput.value;
+            const newPassword = this.newPasswordInput.value;
+            const confirmPassword = this.confirmPasswordInput.value;
 
-        try {
-            const response = await fetch(`${API_BASE}/users/profile`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(updatedData)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || 'Failed to update profile.');
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                return alert("Please fill in all fields.");
+            }
+            if (newPassword !== confirmPassword) {
+                return alert("New passwords do not match.");
             }
 
-            showMessage('Profile updated successfully!', 'success');
-            // Cập nhật lại dữ liệu gốc và thoát chế độ chỉnh sửa
-            originalProfileData = { fullName: updatedData.fullName, email: updatedData.email };
-            disableEditMode();
-            // Cập nhật lại tên ở greeting
-            greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
-
-        } catch (error) {
-            showMessage(error.message);
-        }
-    }
-
-    /**
-     * Xử lý thay đổi mật khẩu
-     */
-    async function handlePasswordChange() {
-        const currentPassword = currentPasswordInput.value;
-        const newPassword = newPasswordInput.value;
-        const confirmPassword = confirmPasswordInput.value;
-
-        if (!currentPassword || !newPassword || !confirmPassword) {
-            alert('Please fill in all password fields.');
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            alert('New passwords do not match.');
-            return;
-        }
-
-        try {
-            const response = await fetch(`${API_BASE}/users/password`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify({ currentPassword, newPassword })
-            });
-            
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || 'Failed to change password.');
+            try {
+                await this.userService.changePassword(currentPassword, newPassword);
+                passwordModal.hide();
+                this.showMessage("Password changed successfully!", "success");
+                this.currentPasswordInput.value = "";
+                this.newPasswordInput.value = "";
+                this.confirmPasswordInput.value = "";
+            } catch (err) {
+                alert(err.message);
             }
+        }
 
-            passwordModal.hide();
-            showMessage('Password changed successfully!', 'success');
-            
-            // Xóa các trường trong modal
-            currentPasswordInput.value = '';
-            newPasswordInput.value = '';
-            confirmPasswordInput.value = '';
+        enableEditMode() {
+            this.fullNameInput.readOnly = false;
+            this.emailInput.readOnly = false;
+            this.editBtnContainer.innerHTML = `
+                <button type="submit" class="btn-save">Save Changes</button>
+                <button type="button" class="btn-cancel" id="cancelEditBtn">Cancel</button>
+            `;
+            document.getElementById('cancelEditBtn').addEventListener('click', () => this.disableEditMode());
+        }
 
-        } catch (error) {
-            alert(`Error: ${error.message}`); // Hiển thị lỗi trong alert cho modal
+        disableEditMode() {
+            this.fullNameInput.readOnly = true;
+            this.emailInput.readOnly = true;
+            this.fullNameInput.value = this.originalProfileData.fullName;
+            this.emailInput.value = this.originalProfileData.email;
+            this.resetEditButton();
+        }
+
+        resetEditButton() {
+            this.editBtnContainer.innerHTML = `<button type="button" class="btn-save" id="editProfileBtn">Edit Profile</button>`;
+            document.getElementById('editProfileBtn').addEventListener('click', () => this.enableEditMode());
+        }
+
+        bindEvents() {
+            this.menuLinks.forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    if (link.id !== 'logoutLink') {
+                        const sectionId = link.id.replace('Link', 'Section');
+                        this.showSection(sectionId);
+                    }
+                });
+            });
+
+            this.profileForm.addEventListener('submit', e => this.saveProfile(e));
+            this.passwordInput.addEventListener('click', () => passwordModal.show());
+            this.savePasswordBtn.addEventListener('click', () => this.changePassword());
+
+            this.logoutLink.addEventListener('click', e => {
+                e.preventDefault();
+                if (confirm("Are you sure you want to log out?")) handleLogout();
+            });
         }
     }
 
-    /**
-     * Xử lý đăng xuất
-     */
+    /* ==============================
+     *  HELPER
+     * ============================== */
     function handleLogout() {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = 'formlogin.html';
     }
 
-
-    // --- Initialization & Event Listeners ---
-    
-    // Kiểm tra đăng nhập
-    if (!token || !user) {
-        handleLogout();
-        return; // Dừng thực thi script nếu không có token
-    }
-
-    // Tải dữ liệu người dùng khi trang được tải
-    loadUserProfile();
-
-    // Gắn sự kiện cho các link menu
-    menuLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (link.id !== 'logoutLink') {
-                const sectionId = link.id.replace('Link', 'Section');
-                showSection(sectionId);
-            }
-        });
-    });
-
-    // Gắn sự kiện cho form
-    profileForm.addEventListener('submit', handleProfileUpdate);
-
-    // Mở modal đổi mật khẩu
-    passwordInput.addEventListener('click', () => {
-        passwordModal.show();
-    });
-
-    // Lưu thay đổi mật khẩu
-    savePasswordBtn.addEventListener('click', handlePasswordChange);
-
-    // Đăng xuất
-    logoutLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        if(confirm('Are you sure you want to log out?')) {
-            handleLogout();
-        }
-    });
-
-    // Hiển thị section profile mặc định
-    showSection('profileSection');
+    /* ==============================
+     *  INIT
+     * ============================== */
+    const userService = new UserService(API_BASE, token);
+    const profilePage = new ProfilePage(userService);
+    profilePage.init();
 });
