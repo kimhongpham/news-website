@@ -18,7 +18,7 @@ function renderTopCommented(list) {
                 <div class="small text-muted">
                     <span class="text-uppercase fw-bold">${a.author_name || "Unknown"}</span> • 
                     <span>${new Date(a.created_at).toLocaleDateString()}</span> • 
-                    <i class="fa-regular fa-comment"></i> ${a.comment_count || 0}
+                    <i class="fa-regular fa-comment"></i> ${a.comment_count ?? 0}
                 </div>
             </div>
             <div class="ms-3" style="width:80px;height:60px;flex-shrink:0;">
@@ -168,7 +168,7 @@ function renderMainArticle(article) {
     document.querySelector(".main-desc").textContent = article.description;
     document.querySelector(".author").textContent = article.author_name;
     document.querySelector(".time").textContent = new Date(article.created_at).toLocaleDateString();
-    document.querySelector(".comments").textContent = article.comment_count || 0;
+    document.querySelector(".comments").textContent = article.comment_count ?? 0;
     document.querySelector(".comments").href = `formarticle.html?id=${article.id}#comments`;
 }
 
@@ -217,7 +217,31 @@ async function fetchCategories() {
     }
 }
 
+// document.addEventListener("DOMContentLoaded", () => {
+//     fetchArticles();
+//     fetchCategories(); 
+// });
 document.addEventListener("DOMContentLoaded", () => {
-    fetchArticles();
-    fetchCategories(); 
+  const authArea = document.getElementById("authArea");
+
+  function renderAuth() {
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+
+    if (!token || !user) {
+      // Chưa login → nút Sign In
+      authArea.innerHTML = `
+        <a href="formlogin.html" class="signin-btn">Sign In</a>
+      `;
+    } else {
+      // Đã login → nút Account
+      authArea.innerHTML = `
+        <a href="formprofile.html" class="signin-btn">Account</a>
+      `;
+    }
+  }
+
+  renderAuth();
+  fetchArticles();
+fetchCategories(); 
 });

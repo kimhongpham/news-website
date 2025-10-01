@@ -55,7 +55,9 @@ function renderSearchResults(articles, keyword) {
                 </div>
             </div>
             <div class="result-thumbnail">
-                ${a.thumbnail_url ? `<img src="${a.thumbnail_url}" alt="${a.title} thumbnail">` : ``}
+                 <img src="${a.image_url || './images/default-thumbnail.jpg'}" 
+                alt="${a.title} thumbnail"
+                onerror="this.src='./images/default-thumbnail.jpg';">
             </div>
         </div>
     `).join("");
