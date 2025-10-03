@@ -1,52 +1,51 @@
 const Article = require("../models/Article");
-const { sendResponse } = require("../utils/response");
+const ControllerBase = require('./ControllerBase');
 
-const adminArticleController = {
-    // FR6: Quản lý bài viết (Admin)
+class AdminArticleController extends ControllerBase {
+    async getAll(req, res) {
+        try {
+            const articles = await Article.getAll();
+            this.sendResponse(res, 200, { data: articles });
+        } catch (err) {
+            this.handleError(res, err);
+        }
+    }
+
     async create(req, res) {
         try {
             const article = new Article(req.body);
             await article.save();
-            sendResponse(res, 201, { message: 'Bài viết đã được tạo thành công.', data: article });
+            this.sendResponse(res, 201, { message: 'Bài viết đã được tạo.', data: article });
         } catch (err) {
-            if (err.message.includes("Tiêu đề") || err.message.includes("Nội dung")) {
-                return sendResponse(res, 400, { error: err.message });
-            }
-            sendResponse(res, 500, { error: err.message });
+            this.handleError(res, err);
         }
-    },
+    }
 
     async update(req, res) {
         try {
             const { id } = req.params;
             const article = await Article.findById(id);
-            if (!article) {
-                return sendResponse(res, 404, { error: 'Không tìm thấy bài viết.' });
-            }
+            if (!await this.checkExists(article, res, 'Bài viết')) return;
             Object.assign(article, req.body);
             await article.save();
-            sendResponse(res, 200, { message: 'Bài viết đã được cập nhật thành công.', data: article });
+            this.sendResponse(res, 200, { message: 'Bài viết đã được cập nhật.', data: article });
         } catch (err) {
-            if (err.message.includes("Tiêu đề") || err.message.includes("Nội dung")) {
-                return sendResponse(res, 400, { error: err.message });
-            }
-            sendResponse(res, 500, { error: err.message });
+            this.handleError(res, err);
         }
-    },
+    }
 
     async delete(req, res) {
         try {
             const { id } = req.params;
             const article = await Article.findById(id);
-            if (!article) {
-                return sendResponse(res, 404, { error: 'Không tìm thấy bài viết.' });
-            }
+            if (!await this.checkExists(article, res, 'Bài viết')) return;
             await article.delete();
-            sendResponse(res, 200, { message: 'Bài viết đã được xóa thành công.' });
+            this.sendResponse(res, 200, { message: 'Bài viết đã xóa.' });
         } catch (err) {
-            sendResponse(res, 500, { error: err.message });
+            this.handleError(res, err);
         }
     }
-};
+}
 
-module.exports = adminArticleController;
+// Xuất class đã khởi tạo
+module.exports = new AdminArticleController();

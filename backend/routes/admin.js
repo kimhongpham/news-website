@@ -1,104 +1,95 @@
-const articleController = require("../controllers/adminArticleController");
-const categoryController = require("../controllers/adminCategoryController");
-const userController = require("../controllers/adminUserController");
-const commentController = require("../controllers/adminCommentController");
+const {
+  adminArticleController,
+  adminCategoryController,
+  adminUserController,
+  adminCommentController
+} = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const { verifyToken, isAdmin } = require('../middlewares/authMiddleware');
+
+// ===== Generic handler =====
+const handleRoute = async (req, res, controller, methodName, params = {}, query = {}) => {
+  req.params = { ...req.params, ...params };
+  req.query = { ...req.query, ...query };
+
+  if (typeof controller[methodName] === "function") {
+      return await controller[methodName](req, res);
+  } else {
+      return sendResponse(res, 501, { error: "Chức năng chưa được triển khai." });
+  }
+};
 
 const handleAdminRoutes = async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
   const path = parsedUrl.pathname;
   const method = req.method;
-  
-  // A. Kiểm tra Token hợp lệ và còn hạn (isAuthenticated)
-  const isAuthenticated = await verifyToken(req, res); 
-  if (!isAuthenticated) {
-    // verifyToken đã tự gửi response lỗi (401)
-    return true; 
-  }
-  
-  // B. Kiểm tra vai trò Admin (Authorization)
-  const isAuthorized = await isAdmin(req, res);
-  if (!isAuthorized) {
-    // isAdmin đã tự gửi response lỗi (403)
-    return true;
-  }
-  
-  // *********** ADMIN ***********
 
   try {
-    
-    // ===== USER ADMIN ROUTES (QUẢN LÝ NGƯỜI DÙNG) =====
-    
-    // [GET] Lấy tất cả người dùng
-    if (method === "GET" && path === "/admin/users") {
-        return await userController.getAll(req, res);
-    }
+      // ---- Authentication & Authorization ----
+      if (!await verifyToken(req, res)) return true;
+      if (!await isAdmin(req, res)) return true;
 
-    // [PUT] Cập nhật vai trò người dùng (role)
-    // Regex: /^\/admin\/users\/(\d+)\/role$/
-    else if (method === "PUT" && path.match(/^\/admin\/users\/(\d+)\/role$/)) {
-        const id = path.match(/^\/admin\/users\/(\d+)\/role$/)[1];
-        req.params = { id };
-        return await userController.updateRole(req, res);
-    }
+      // ---- USERS ----
+      if (method === "GET" && path === "/admin/users")
+          return await handleRoute(req, res, adminUserController, "getAll");
 
-    // [DELETE] Xóa người dùng
-    // Regex: /^\/admin\/users\/(\d+)$/
-    else if (method === "DELETE" && path.match(/^\/admin\/users\/(\d+)$/)) {
-        const id = path.match(/^\/admin\/users\/(\d+)$/)[1];
-        req.params = { id };
-        return await userController.delete(req, res);
-    }
-    
-    // ===== CATEGORY ADMIN ROUTES (QUẢN LÝ DANH MỤC) =====
-    
-    // [GET] Lấy tất cả danh mục (để Admin gán cho bài viết)
-    else if (method === "GET" && path === "/admin/categories") {
-        return await categoryController.getAll(req, res);
-    }
+      const userIdMatch = path.match(/^\/admin\/users\/(\d+)$/);
+      if (method === "DELETE" && userIdMatch) {
+          const id = userIdMatch[1];
+          return await handleRoute(req, res, adminUserController, "delete", { id });
+      }
 
-    // ===== ARTICLE ADMIN ROUTES (QUẢN LÝ BÀI VIẾT) =====
-    
-    // Route: Tạo bài viết mới
-    else if (method === "POST" && path === "/admin/articles") {
-      return await articleController.create(req, res);
-    } 
-    
-    // Route: Cập nhật bài viết 
-    else if (method === "PUT" && path.match(/^\/admin\/articles\/(\d+)$/)) {
-      const id = path.match(/^\/admin\/articles\/(\d+)$/)[1];
-      req.params = { id };
-      sendResponse(res, 501, {
-        error: "Chức năng cập nhật bài viết chưa được triển khai.",
-      });
-    } 
-    
-    // Route: Xóa bài viết 
-    else if (method === "DELETE" && path.match(/^\/admin\/articles\/(\d+)$/)) {
-      const id = path.match(/^\/admin\/articles\/(\d+)$/)[1];
-      req.params = { id };
-      sendResponse(res, 501, { error: "Chức năng xóa bài viết chưa được triển khai." });
-    } 
-    
-    // Route: Duyệt bình luận 
-    else if (
-      method === "PUT" &&
-      path.match(/^\/admin\/comments\/(\d+)\/approve$/)
-    ) {
-      const commentId = path.match(/^\/admin\/comments\/(\d+)\/approve$/)[1];
-      req.params = { id: commentId };
-      return await commentController.approve(req, res);
-    } 
-    
-    // Nếu không khớp với route nào
-    else {
-      return false;
-    }
+      // ---- CATEGORIES ----
+      if (method === "GET" && path === "/admin/categories")
+          return await handleRoute(req, res, adminCategoryController, "getAll");
+
+      if (method === "POST" && path === "/admin/categories")
+          return await handleRoute(req, res, adminCategoryController, "create");
+
+      const categoryIdMatch = path.match(/^\/admin\/categories\/(\d+)$/);
+      if (categoryIdMatch && method === "PUT") {
+          const id = categoryIdMatch[1];
+          return await handleRoute(req, res, adminCategoryController, "update", { id });
+      }
+
+      if (categoryIdMatch && method === "DELETE") {
+          const id = categoryIdMatch[1];
+          return await handleRoute(req, res, adminCategoryController, "delete", { id });
+      }
+
+      // ---- ARTICLES ----
+      if (method === "POST" && path === "/admin/articles")
+          return await handleRoute(req, res, adminArticleController, "create");
+
+      const articleIdMatch = path.match(/^\/admin\/articles\/(\d+)$/);
+      if (articleIdMatch && method === "PUT") {
+          const id = articleIdMatch[1];
+          return await handleRoute(req, res, adminArticleController, "update", { id });
+      }
+
+      if (articleIdMatch && method === "DELETE") {
+          const id = articleIdMatch[1];
+          return await handleRoute(req, res, adminArticleController, "delete", { id });
+      }
+
+      // ---- COMMENTS ----
+      const approveMatch = path.match(/^\/admin\/comments\/(\d+)\/approve$/);
+      if (approveMatch && method === "PUT") {
+          const id = approveMatch[1];
+          return await handleRoute(req, res, adminCommentController, "approve", { id });
+      }
+
+      const rejectMatch = path.match(/^\/admin\/comments\/(\d+)\/reject$/);
+      if (rejectMatch && method === "PUT") {
+          const id = rejectMatch[1];
+          return await handleRoute(req, res, adminCommentController, "reject", { id });
+      }
+
+      return false; // Không match route
   } catch (err) {
-    console.error("Lỗi định tuyến admin:", err);
-    sendResponse(res, 500, { error: "Internal Server Error" });
-    return true;
+      console.error("Lỗi định tuyến admin:", err);
+      sendResponse(res, 500, { error: "Internal Server Error" });
+      return true;
   }
 };
 

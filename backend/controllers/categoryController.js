@@ -1,16 +1,22 @@
 const Category = require('../models/Category');
 const { sendResponse } = require('../utils/response');
+const ControllerBase = require('./ControllerBase');
 
-const categoryController = {
-    // FR1: Người dùng xem danh sách chuyên mục
+class CategoryController extends ControllerBase {
     async getAll(req, res) {
         try {
             const categories = await Category.findAll();
-            sendResponse(res, 200, { data: categories });
-        } catch (err) {
-            sendResponse(res, 500, { error: err.message });
-        }
+            this.sendResponse(res, 200, { data: categories });
+        } catch (err) { this.handleError(res, err); }
     }
-};
 
-module.exports = categoryController;
+    async create(req, res) {
+        try {
+            const category = new Category(req.body);
+            await category.save();
+            this.sendResponse(res, 201, { message: 'Danh mục đã tạo', data: category });
+        } catch (err) { this.handleError(res, err); }
+    }
+}
+
+module.exports = new CategoryController();

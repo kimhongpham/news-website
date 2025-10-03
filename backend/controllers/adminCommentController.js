@@ -1,60 +1,40 @@
 const Comment = require("../models/Comment");
 const { sendResponse } = require("../utils/response");
+const ControllerBase = require('./ControllerBase');
 
-const adminCommentController = {
-  // [ADMIN] Lấy tất cả bình luận CHỜ DUYỆT
-  async getPendingComments(req, res) {
-    try {
-      const comments = await Comment.getPendingComments();
-      sendResponse(res, 200, { data: comments });
-    } catch (err) {
-      sendResponse(res, 500, { error: err.message });
-    }
-  }, // [ADMIN] Duyệt bình luận (Cố định trạng thái là 'approved')
+class AdminCommentController extends ControllerBase {
+  async getAll(req, res) {
+      // Polymorphic: adminCommentController.getAll = getPendingComments
+      try {
+          const comments = await Comment.getPendingComments();
+          this.sendResponse(res, 200, { data: comments });
+      } catch (err) { this.handleError(res, err); }
+  }
 
   async approve(req, res) {
-    try {
-      const { id } = req.params;
-      const comment = await Comment.findById(id);
-      if (!comment) {
-        return sendResponse(res, 404, { error: "Không tìm thấy bình luận." });
-      }
-      comment.status = "approved";
-      await comment.save();
-
-      sendResponse(res, 200, {
-        message: "Bình luận đã được duyệt thành công.",
-        data: comment,
-      });
-    } catch (err) {
-      console.error("Lỗi khi duyệt bình luận:", err);
-      sendResponse(res, 500, { error: "Internal Server Error." });
-    }
-  }, // [ADMIN] Từ chối bình luận (chuyển trạng thái sang 'rejected')
+      try {
+          const { id } = req.params;
+          const comment = await Comment.findById(id);
+          if (!await this.checkExists(comment, res, 'Bình luận')) return;
+          comment.status = "approved";
+          await comment.save();
+          this.sendResponse(res, 200, { message: 'Bình luận đã duyệt.', data: comment });
+      } catch (err) { this.handleError(res, err); }
+  }
 
   async reject(req, res) {
-    try {
-      const { id } = req.params;
-      const comment = await Comment.findById(id);
-      if (!comment) {
-        return sendResponse(res, 404, { error: "Không tìm thấy bình luận." });
-      } // Chuyển sang trạng thái 'rejected' (Soft Delete)
-      comment.status = "rejected";
-      await comment.save();
+      try {
+          const { id } = req.params;
+          const comment = await Comment.findById(id);
+          if (!await this.checkExists(comment, res, 'Bình luận')) return;
+          comment.status = "rejected";
+          await comment.save();
+          this.sendResponse(res, 200, { message: 'Bình luận đã từ chối.', data: comment });
+      } catch (err) { this.handleError(res, err); }
+  }
 
-      sendResponse(res, 200, {
-        message: "Bình luận đã được từ chối.",
-        data: comment,
-      });
-    } catch (err) {
-      console.error("Lỗi khi từ chối bình luận:", err);
-      sendResponse(res, 500, { error: "Internal Server Error." });
-    }
-  },
-};
+  // Polymorphic: ánh xạ method cũ
+  delete = this.reject;
+}
 
-// Ánh xạ tên hàm cũ
-adminCommentController.getAll = adminCommentController.getPendingComments;
-adminCommentController.delete = adminCommentController.reject;
-
-module.exports = adminCommentController;
+module.exports = new AdminCommentController();

@@ -1,114 +1,64 @@
 const User = require('../models/User');
 const { sendResponse } = require('../utils/response');
 const jwt = require('jsonwebtoken');
+const ControllerBase = require('./ControllerBase');
 
 // cài đặt npm install jsonwebtoken và bcrypt
 
-const authController = {
-    // POST /auth/register
+class AuthController extends ControllerBase {
     async register(req, res) {
         try {
             const { username, email, password, full_name } = req.body;
-            
-            if (!username || !email || !password || !full_name) {
-                return sendResponse(res, 400, { error: 'Vui lòng điền đủ Tên đăng nhập, Email, Mật khẩu và Tên đầy đủ.' });
-            }
+            if (!username || !email || !password || !full_name)
+                return this.sendResponse(res, 400, { error: "Missing required fields." });
 
-            // Tạo instance User mới. Truyền 'password' vào 'raw_password' để Model hash
-            const user = new User({
-                username,
-                email,
-                raw_password: password, // Mật khẩu chưa hash
-                full_name,
-                role: 'reader' // Mặc định
-            });
+            const user = new User({ username, email, raw_password: password, full_name, role: "reader" });
+            await user.save();
 
-            // Hàm save sẽ tự động gọi user.validate() và kiểm tra trùng lặp
-            await user.save(); 
-
-            // 1. Tạo JWT token sau khi đăng ký thành công (Tự động đăng nhập)
             const token = jwt.sign(
                 { id: user.id, role: user.role, username: user.username },
-                process.env.JWT_SECRET || 'secret123', // Lấy SECRET KEY từ biến môi trường
-                { expiresIn: '1d' }
+                process.env.JWT_SECRET || "secret123",
+                { expiresIn: "1d" }
             );
 
-            // Loại bỏ hash mật khẩu trước khi trả về
             delete user.password;
-
-            sendResponse(res, 201, { 
-                message: 'Đăng ký thành công và tự động đăng nhập.',
-                token, // Trả về token
-                user: { id: user.id, username: user.username, email: user.email, full_name: user.fullName, role: user.role } 
-            });
-        } catch (err) {
-            // --- CẬP NHẬT LOGIC PHÂN LOẠI LỖI ---
-            const errorMessage = err.message;
-
-            // 1. Lỗi Validation (Do thiếu/sai định dạng đầu vào)
-            if (errorMessage.includes('không hợp lệ') || errorMessage.includes('phải có ít nhất')) {
-                return sendResponse(res, 400, { error: errorMessage });
-            }
-
-            // 2. Lỗi Trùng lặp từ Model
-            if (errorMessage.includes('đã tồn tại')) {
-                return sendResponse(res, 409, { error: errorMessage });
-            }
-            
-            // 3. Lỗi Khác
-            console.error("Lỗi đăng ký:", err);
-            sendResponse(res, 500, { error: 'Lỗi server nội bộ.' });
-        }
-    },
-
-    // POST /auth/login
-    async login(req, res) {
-        try {
-            // Đăng nhập bằng username
-            const { username, password } = req.body; 
-
-            if (!username || !password) {
-                return sendResponse(res, 400, { error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' });
-            }
-
-            // 1. Tìm User bằng Username
-            const user = await User.findByUsername(username);
-            if (!user) {
-                return sendResponse(res, 401, { error: 'Sai Tên đăng nhập hoặc Mật khẩu.' });
-            }
-
-            // 2. So sánh mật khẩu
-            const match = await user.comparePassword(password);
-            if (!match) {
-                return sendResponse(res, 401, { error: 'Sai Tên đăng nhập hoặc Mật khẩu.' });
-            }
-
-            // 3. Tạo JWT token
-            const token = jwt.sign(
-                { id: user.id, role: user.role, username: user.username },
-                process.env.JWT_SECRET || 'secret123', // Lấy SECRET KEY từ biến môi trường
-                { expiresIn: '1d' }
-            );
-
-            // 4. Trả về dữ liệu người dùng công khai và token
-            const publicUser = {
-                id: user.id,
-                username: user.username,
-                email: user.email,
-                fullName: user.fullName,
-                role: user.role
-            };
-
-            sendResponse(res, 200, {
-                message: 'Đăng nhập thành công.',
+            this.sendResponse(res, 201, {
+                message: "Registered successfully.",
                 token,
-                user: publicUser
+                user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName, role: user.role }
             });
         } catch (err) {
-            console.error("Lỗi đăng nhập:", err);
-            sendResponse(res, 500, { error: 'Lỗi server nội bộ.' });
+            const msg = err.message;
+            if (msg.includes("không hợp lệ") || msg.includes("phải có ít nhất")) return this.sendResponse(res, 400, { error: msg });
+            if (msg.includes("đã tồn tại")) return this.sendResponse(res, 409, { error: msg });
+            this.handleError(res, err);
         }
     }
-};
 
-module.exports = authController;
+    async login(req, res) {
+        try {
+            const { username, password } = req.body;
+            if (!username || !password) return this.sendResponse(res, 400, { error: "Missing username or password." });
+
+            const user = await User.findByUsername(username);
+            if (!user) return this.sendResponse(res, 401, { error: "Wrong credentials." });
+
+            const match = await user.comparePassword(password);
+            if (!match) return this.sendResponse(res, 401, { error: "Wrong credentials." });
+
+            const token = jwt.sign(
+                { id: user.id, role: user.role, username: user.username },
+                process.env.JWT_SECRET || "secret123",
+                { expiresIn: "1d" }
+            );
+
+            this.sendResponse(res, 200, {
+                message: "Login successful.",
+                token,
+                user: { id: user.id, username: user.username, email: user.email, fullName: user.fullName, role: user.role }
+            });
+        } catch (err) { this.handleError(res, err); }
+    }
+}
+
+module.exports = new AuthController();
