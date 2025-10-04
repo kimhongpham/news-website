@@ -45,7 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return data;
         }
     }
-    
 
     /* ==============================
      *  UI CONTROLLER (OOP)
@@ -105,17 +104,18 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const data = await this.userService.getProfile();
                 this.originalProfileData = {
-                    fullName: data.full_name,
+                    fullName: data.fullName,
                     email: data.email
                 };
 
-                this.greetingHeader.textContent = `Hi there, ${data.full_name}!`;
+                this.greetingHeader.textContent = `Hi there, ${data.fullName}!`;
                 this.usernameInput.value = data.username;
-                this.fullNameInput.value = data.full_name;
+                this.fullNameInput.value = data.fullName;
                 this.emailInput.value = data.email;
 
                 this.resetEditButton();
             } catch (err) {
+                console.error("Profile load error:", err);
                 this.showMessage("Failed to load profile. Please login again.");
                 handleLogout();
             }
@@ -135,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
                 this.disableEditMode();
             } catch (err) {
+                console.error("Save profile error:", err);
                 this.showMessage(err.message);
             }
         }
@@ -145,10 +146,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const confirmPassword = this.confirmPasswordInput.value;
 
             if (!currentPassword || !newPassword || !confirmPassword) {
-                return alert("Please fill in all fields.");
+                return this.showMessage("Please fill in all fields.");
             }
             if (newPassword !== confirmPassword) {
-                return alert("New passwords do not match.");
+                return this.showMessage("New passwords do not match.");
             }
 
             try {
@@ -159,7 +160,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.newPasswordInput.value = "";
                 this.confirmPasswordInput.value = "";
             } catch (err) {
-                alert(err.message);
+                console.error("Change password error:", err);
+                this.showMessage(err.message);
             }
         }
 

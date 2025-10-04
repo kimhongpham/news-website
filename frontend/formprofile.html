@@ -17,10 +17,16 @@
 			color: #ffffff;
 			height: 100vh;
 			overflow-x: hidden;
+			padding-top: 80px; /* Thêm khoảng trống bằng chiều cao header */
 		}
 
 		/* Header */
 		.header {
+			         position: fixed;      /* Cố định header */
+    top: 0;               /* Căn lên đầu */
+    left: 0;
+    width: 100%;          /* Chiếm toàn bộ chiều ngang */
+    z-index: 1000;        /* Đặt trên các phần tử khác */
 			background: #0f0f0f;
 			border-bottom: 1px solid #333333;
 		}
