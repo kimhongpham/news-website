@@ -10,119 +10,83 @@ async function fetchJson(url, opts = {}) {
     return data;
 }
 
-/* -------------------- Auth API -------------------- */
-async function functionLogin(username, password) {
-    const result = await fetchJson(`${API_BASE}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+/* -------------------- Google OAuth -------------------- */
+let googleAuth;
+
+// Khởi tạo Google OAuth
+function initGoogleAuth() {
+    gapi.load('auth2', function() {
+        googleAuth = gapi.auth2.init({
+            client_id: 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com' // Thay bằng Client ID thực tế
+        });
     });
+}
 
-    if (result.token) {
-        localStorage.setItem("token", result.token);
+// Đăng nhập với Google
+async function signInWithGoogle() {
+    try {
+        if (!googleAuth) {
+            showMessage("Đang khởi tạo Google Auth...", "info");
+            return;
+        }
+
+        const authInstance = googleAuth;
+        const user = await authInstance.signIn();
+        const profile = user.getBasicProfile();
+        
+        // Lấy thông tin từ Google
+        const userData = {
+            email: profile.getEmail(),
+            fullName: profile.getName(),
+            username: profile.getEmail().split('@')[0], // Sử dụng phần trước @ làm username
+            googleId: profile.getId(),
+            avatar: profile.getImageUrl()
+        };
+
+        // Gửi thông tin đến backend để tạo/đăng nhập tài khoản
+        const result = await fetchJson(`${API_BASE}/auth/google-login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userData)
+        });
+
+        if (result.token) {
+            localStorage.setItem("token", result.token);
+        }
+        if (result.user) {
+            localStorage.setItem("user", JSON.stringify(result.user));
+        }
+
+        showMessage("Đăng nhập thành công!", "success");
+        setTimeout(() => (location.href = "index.html"), 1000);
+
+    } catch (err) {
+        console.error('Lỗi đăng nhập Google:', err);
+        showMessage("Đăng nhập Google thất bại. Vui lòng thử lại.", "danger");
     }
-    if (result.user) {
-    localStorage.setItem("user", JSON.stringify(result.user));
-}
-
-    return result;
-}
-
-async function functionRegister(username, email, password, fullName) {
-    const result = await fetchJson(`${API_BASE}/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, email, password, full_name: fullName })
-    });
-
-    if (result.token) {
-        localStorage.setItem("token", result.token);
-    }
-    if (result.user) {
-    localStorage.setItem("user", JSON.stringify(result.user));
-}
-
-    return result;
 }
 
 /* -------------------- UI Logic -------------------- */
 document.addEventListener("DOMContentLoaded", () => {
-    const loginTab = document.getElementById("loginTab");
-    const registerTab = document.getElementById("registerTab");
-    const loginForm = document.getElementById("loginForm");
-    const registerForm = document.getElementById("registerForm");
-    const forgotForm = document.getElementById("forgotForm");
-    const forgotPasswordLink = document.getElementById("forgotPasswordLink");
-    const backToLoginLink = document.getElementById("backToLoginLink");
     const messageBox = document.getElementById("message");
+    const googleBtn = document.getElementById("googleBtn");
 
-    // ---- Tab chuyển form ----
-    loginTab?.addEventListener("click", () => {
-        loginForm.style.display = "block";
-        registerForm.style.display = "none";
-        forgotForm.style.display = "none";
-        loginTab.style.color = "#ff4500";
-        registerTab.style.color = "#999";
-    });
+    // Khởi tạo Google Auth khi trang load
+    if (typeof gapi !== 'undefined') {
+        initGoogleAuth();
+    } else {
+        // Load Google API nếu chưa có
+        const script = document.createElement('script');
+        script.src = 'https://apis.google.com/js/api.js';
+        script.onload = initGoogleAuth;
+        document.head.appendChild(script);
+    }
 
-    registerTab?.addEventListener("click", () => {
-        loginForm.style.display = "none";
-        registerForm.style.display = "block";
-        forgotForm.style.display = "none";
-        loginTab.style.color = "#999";
-        registerTab.style.color = "#ff4500";
-    });
-
-    // ---- Quên mật khẩu ----
-    forgotPasswordLink?.addEventListener("click", (e) => {
+    // ---- Đăng nhập Google ----
+    googleBtn?.addEventListener("click", async (e) => {
         e.preventDefault();
-        loginForm.style.display = "none";
-        forgotForm.style.display = "block";
-    });
-
-    backToLoginLink?.addEventListener("click", (e) => {
-        e.preventDefault();
-        forgotForm.style.display = "none";
-        loginForm.style.display = "block";
-    });
-
-    // ---- Submit Login ----
-    loginForm?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const username = document.getElementById("loginUsername").value.trim();
-        const password = document.getElementById("loginPassword").value.trim();
-
-        try {
-            const res = await functionLogin(username, password);
-            showMessage(res.message, "success");
-            setTimeout(() => (location.href = "index.html"), 1000); // redirect sau login
-        } catch (err) {
-            showMessage(err.message, "danger");
-        }
-    });
-
-    // ---- Submit Register ----
-    registerForm?.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const username = document.getElementById("regUsername").value.trim();
-        const email = document.getElementById("regEmail").value.trim();
-        const fullName = document.getElementById("regFullName").value.trim();
-        const password = document.getElementById("regPassword").value.trim();
-
-        try {
-            const res = await functionRegister(username, email, password, fullName);
-            showMessage(res.message, "success");
-
-            // chuyển sang login form sau khi đăng ký
-            setTimeout(() => {
-                registerForm.style.display = "none";
-                loginForm.style.display = "block";
-                loginTab.style.color = "#ff4500";
-                registerTab.style.color = "#999";
-            }, 1500);
-        } catch (err) {
-            showMessage(err.message, "danger");
-        }
+        showMessage("Đang xử lý đăng nhập...", "info");
+        await signInWithGoogle();
     });
 
     // ---- Hàm hiển thị thông báo ----
@@ -130,5 +94,17 @@ document.addEventListener("DOMContentLoaded", () => {
         messageBox.textContent = msg;
         messageBox.className = `alert alert-${type}`;
         messageBox.classList.remove("d-none");
+        
+        // Tự động ẩn thông báo sau 5 giây
+        setTimeout(() => {
+            messageBox.classList.add("d-none");
+        }, 5000);
+    }
+
+    // Kiểm tra nếu đã đăng nhập
+    const token = localStorage.getItem("token");
+    if (token) {
+        showMessage("Bạn đã đăng nhập. Đang chuyển hướng...", "info");
+        setTimeout(() => (location.href = "index.html"), 1000);
     }
 });
