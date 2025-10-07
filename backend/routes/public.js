@@ -7,6 +7,7 @@ const {
 } = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const passport = require("passport");
+const { verifyToken } = require("../middlewares/authMiddleware");
 
 // Đảm bảo cấu hình Google OAuth2 được load
 require("../config/passport");
@@ -106,8 +107,11 @@ const handlePublicRoutes = async (req, res) => {
       );
     }
 
-    if (method === "POST" && path === "/comments")
+    if (method === "POST" && path === "/comments") {
+      const isVerified = await verifyToken(req, res);
+      if (!isVerified) return true; // nếu chưa đăng nhập → chặn
       return await handleRoute(req, res, commentController, "create");
+    }
 
     // ---- CATEGORIES ----
     if (method === "GET" && path === "/categories")
