@@ -18,13 +18,7 @@ async function functionLogin(username, password) {
         body: JSON.stringify({ username, password })
     });
 
-    if (result.token) {
-        localStorage.setItem("token", result.token);
-    }
-    if (result.user) {
-    localStorage.setItem("user", JSON.stringify(result.user));
-}
-
+    saveAuthData(result.token, result.user);
     return result;
 }
 
@@ -35,15 +29,20 @@ async function functionRegister(username, email, password, fullName) {
         body: JSON.stringify({ username, email, password, full_name: fullName })
     });
 
-    if (result.token) {
-        localStorage.setItem("token", result.token);
-    }
-    if (result.user) {
-    localStorage.setItem("user", JSON.stringify(result.user));
-}
-
+    saveAuthData(result.token, result.user);
     return result;
 }
+
+// Hàm lưu trữ Token và User
+function saveAuthData(token, user) {
+    if (token) {
+        localStorage.setItem("token", token);
+    }
+    if (user) {
+        localStorage.setItem("user", JSON.stringify(user));
+    }
+}
+
 
 /* -------------------- UI Logic -------------------- */
 document.addEventListener("DOMContentLoaded", () => {
@@ -54,7 +53,56 @@ document.addEventListener("DOMContentLoaded", () => {
     const forgotForm = document.getElementById("forgotForm");
     const forgotPasswordLink = document.getElementById("forgotPasswordLink");
     const backToLoginLink = document.getElementById("backToLoginLink");
+    const googleBtn = document.getElementById("googleBtn"); // Nút Google
     const messageBox = document.getElementById("message");
+
+    // ---- Hàm hiển thị thông báo ----
+    function showMessage(msg, type) {
+        messageBox.textContent = msg;
+        messageBox.className = `alert alert-${type}`;
+        messageBox.classList.remove("d-none");
+    }
+
+    // ---- Xử lý Callback từ Google ----
+    // Backend OAuth thường redirect về trang này với token/user trong URL Query
+    function handleGoogleCallbackResult() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const token = urlParams.get('token');
+        const userJson = urlParams.get('user');
+        const error = urlParams.get('error');
+
+        if (token && userJson) {
+            try {
+                const user = JSON.parse(decodeURIComponent(userJson));
+                saveAuthData(token, user);
+                showMessage("Đăng nhập với Google thành công! Đang chuyển hướng...", "success");
+                // Xóa token và user khỏi URL để không bị lưu vào lịch sử
+                window.history.replaceState({}, document.title, window.location.pathname);
+                setTimeout(() => (location.href = "index.html"), 1000); 
+                return true;
+            } catch (e) {
+                showMessage("Lỗi phân tích dữ liệu người dùng.", "danger");
+                return true;
+            }
+        } else if (error) {
+            showMessage(`Đăng nhập Google thất bại: ${error}`, "danger");
+            // Xóa lỗi khỏi URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return true;
+        }
+        return false;
+    }
+
+    // Nếu có token/user/error trong URL, xử lý và dừng lại
+    if (handleGoogleCallbackResult()) {
+        return; 
+    }
+
+    // ---- Google Login ----
+    googleBtn?.addEventListener("click", () => {
+        // Redirect browser đến endpoint Google Auth của backend
+        window.location.href = `${API_BASE}/auth/google`;
+    });
 
     // ---- Tab chuyển form ----
     loginTab?.addEventListener("click", () => {
@@ -125,10 +173,4 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // ---- Hàm hiển thị thông báo ----
-    function showMessage(msg, type) {
-        messageBox.textContent = msg;
-        messageBox.className = `alert alert-${type}`;
-        messageBox.classList.remove("d-none");
-    }
 });

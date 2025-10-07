@@ -35,11 +35,11 @@ const seedDatabase = async () => {
     // ID: 1: 'AI Research', 2: 'Machine Learning', 3: 'AI Application', 4: 'Ethics & Policy', 5: 'Society & Future of Work'
     await db.query(
       `INSERT INTO categories (name, description) VALUES 
-            ('AI Research', 'Nghiên cứu mới, công bố khoa học và đột phá lý thuyết trong lĩnh vực Trí tuệ Nhân tạo.'), 
-            ('Machine Learning', 'Các thuật toán, mô hình học máy, Deep Learning, và khoa học dữ liệu.'), 
-            ('AI Application', 'Ứng dụng thực tế của AI trong các ngành công nghiệp như y tế, tài chính, và bảo mật.'),
-            ('Ethics & Policy', 'Các vấn đề về đạo đức, luật pháp, quy định và chính sách quản lý AI trên toàn cầu.'),
-            ('Society & Future of Work', 'Tác động của AI đến thị trường lao động, xã hội, giáo dục và đời sống con người.');`
+    ('Nghiên cứu AI', 'Nghiên cứu mới, công bố khoa học và đột phá lý thuyết trong lĩnh vực Trí tuệ Nhân tạo.'), 
+    ('Học máy', 'Các thuật toán, mô hình học máy, Deep Learning, và khoa học dữ liệu.'), 
+    ('Ứng dụng AI', 'Ứng dụng thực tế của AI trong các ngành công nghiệp như y tế, tài chính, và bảo mật.'),
+    ('Đạo đức & Chính sách', 'Các vấn đề về đạo đức, luật pháp, quy định và chính sách quản lý AI trên toàn cầu.'),
+    ('Xã hội & Tương lai việc làm', 'Tác động của AI đến thị trường lao động, xã hội, giáo dục và đời sống con người.');`
     );
     console.log("5 categories created with new names and descriptions.");
 
