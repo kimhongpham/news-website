@@ -7,9 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
     if (!token || !user) {
-      authArea.innerHTML = `<a href="formlogin.html" class="signin-btn">Sign In</a>`;
+      authArea.innerHTML = `<a href="formlogin.html" class="signin-btn">Đăng nhập</a>`;
     } else {
-      authArea.innerHTML = `<a href="formprofile.html" class="signin-btn">Account</a>`;
+      authArea.innerHTML = `<a href="formprofile.html" class="signin-btn">Tài khoản</a>`;
     }
   }
   renderAuth();
