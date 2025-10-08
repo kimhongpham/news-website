@@ -1,5 +1,8 @@
-const API_BASE = "http://localhost:5000"; 
+const API_BASE = "http://localhost:3000"; 
 
+// ================== RENDER FUNCTIONS ==================
+
+// Render danh sách Top Stories dựa vào số comment nhiều nhất
 function renderTopCommented(list) {
     const container = document.getElementById("top-stories");
     if (!container) return;
@@ -30,6 +33,7 @@ function renderTopCommented(list) {
     });
 }
 
+// Render danh sách bài viết ngẫu nhiên (Random Articles)
 function renderRandomArticles(list) {
     const container = document.getElementById("article-list");
     if (!container) return;
@@ -59,91 +63,7 @@ function renderRandomArticles(list) {
     });
 }
 
-async function fetchArticles() {
-    try {
-        const latestRes = await fetch(`${API_BASE}/articles/latest`);
-        if (!latestRes.ok) throw new Error("Không lấy được bài mới nhất");
-        const latest = await latestRes.json();
-        if (latest.data) renderMainArticle(latest.data);
-
-        const res = await fetch(`${API_BASE}/articles`);
-        if (!res.ok) throw new Error("Không lấy được danh sách articles");
-        const result = await res.json();
-        const articles = result.data || [];
-        const filtered = articles.filter(a => a.id !== latest.data.id);
-        renderArticleList(filtered);
-        fetchTopCommented();
-        fetchRandomArticles();
-    } catch (err) {
-        console.error("Fetch error:", err);
-    }
-}
-
-class CategoryRenderer {
-    renderCategories(categories) {
-        const container = document.getElementById("categoriesList");
-        if (!container) {
-            console.warn("Element 'categoriesList' not found. Cannot render categories in header.");
-            return;
-        }
-
-        if (!Array.isArray(categories) || categories.length === 0) {
-            container.innerHTML = "<span>No categories available</span>";
-            return;
-        }
-
-        container.innerHTML = categories.map(c => `
-            <a href="formcategory.html?id=${c.id}" class="nav-link">${c.name}</a>
-        `).join("");
-    }
-}
-
-async function fetchTopCommented() {
-    try {
-        const res = await fetch(`${API_BASE}/articles/top-commented`);
-        if (!res.ok) throw new Error("Không lấy được top commented");
-        const { data } = await res.json();
-        renderTopCommented(data);
-    } catch (e) {
-        console.error("Top commented error:", e);
-    }
-}
-
-async function fetchRandomArticles() {
-    try {
-        const res = await fetch(`${API_BASE}/articles/random`);
-        if (!res.ok) throw new Error("Không lấy được random articles");
-        const { data } = await res.json();
-        renderRandomArticles(data);
-    } catch (e) {
-        console.error("Random articles error:", e);
-    }
-}
-
-const btnStream = document.getElementById("btn-stream");
-const btnFollowing = document.getElementById("btn-following");
-const followingSection = document.getElementById("following-section");
-const articleList = document.getElementById("article-list");
-
-btnStream.addEventListener("click", async () => {
-    btnStream.classList.add("active", "btn-dark");
-    btnStream.classList.remove("btn-danger");
-    btnFollowing.classList.remove("active", "btn-dark");
-    btnFollowing.classList.add("btn-danger");
-    followingSection.classList.add("d-none");
-    articleList.classList.remove("d-none");
-    await fetchRandomArticles();
-});
-
-btnFollowing.addEventListener("click", () => {
-    btnFollowing.classList.add("active", "btn-dark");
-    btnFollowing.classList.remove("btn-danger");
-    btnStream.classList.remove("active", "btn-dark");
-    btnStream.classList.add("btn-danger");
-    followingSection.classList.remove("d-none");
-    articleList.classList.add("d-none");
-});
-
+// Render bài viết chính (hiển thị ở phần to nhất bên trái)
 function renderMainArticle(article) {
     document.querySelector(".main-article").onclick = () => {
         window.location.href = `formarticle.html?id=${article.id}`;
@@ -159,6 +79,7 @@ function renderMainArticle(article) {
     document.querySelector(".comments").href = `formarticle.html?id=${article.id}#comments`;
 }
 
+// Render danh sách bài viết còn lại (ngoại trừ main article)
 function renderArticleList(articles) {
     const container = document.getElementById("article-list");
     container.innerHTML = "";
@@ -169,6 +90,7 @@ function renderArticleList(articles) {
             window.location.href = `formarticle.html?id=${a.id}`;
         };
         div.style.cursor = 'pointer'; 
+
         div.innerHTML = `
             <div class="d-flex">
                 <img src="${a.image_url}" class="me-3" style="width:120px;height:80px;object-fit:cover;">
@@ -186,6 +108,70 @@ function renderArticleList(articles) {
     });
 }
 
+// Placeholder cho các hàm render khác (chưa dùng)
+function renderTopStoriesDetailed(articles) {}
+function renderTopStories(articles) {}
+function renderLatest(articles) {}
+
+// đổi nền
+
+// ================== FETCH FUNCTIONS ==================
+
+// Lấy dữ liệu bài viết (main article + list)
+async function fetchArticles() {
+    try {
+        // Lấy bài mới nhất cho phần main article
+        const latestRes = await fetch(`${API_BASE}/articles/latest`);
+        if (!latestRes.ok) throw new Error("Không lấy được bài mới nhất");
+        const latest = await latestRes.json();
+        if (latest.data) {
+            renderMainArticle(latest.data);
+        }
+
+        // Lấy danh sách bài viết còn lại
+        const res = await fetch(`${API_BASE}/articles`);
+        if (!res.ok) throw new Error("Không lấy được danh sách articles");
+        const result = await res.json();
+        const articles = result.data || [];
+
+        // Loại bỏ bài mới nhất để tránh lặp
+        const filtered = articles.filter(a => a.id !== latest.data.id);
+        renderArticleList(filtered);
+
+        // Gọi thêm các phần khác
+        fetchTopCommented();
+        fetchRandomArticles();
+
+    } catch (err) {
+        console.error("Fetch error:", err);
+    }
+}
+
+// Lấy danh sách Top Stories nhiều comment
+async function fetchTopCommented() {
+    try {
+        const res = await fetch(`${API_BASE}/articles/top-commented`);
+        if (!res.ok) throw new Error("Không lấy được top commented");
+        const { data } = await res.json();
+        renderTopCommented(data);
+    } catch (e) {
+        console.error("Top commented error:", e);
+    }
+}
+
+// Lấy danh sách Random Articles
+async function fetchRandomArticles() {
+    try {
+        const res = await fetch(`${API_BASE}/articles/random`);
+        if (!res.ok) throw new Error("Không lấy được random articles");
+        const { data } = await res.json();
+        renderRandomArticles(data);
+    } catch (e) {
+        console.error("Random articles error:", e);
+    }
+}
+
+// Lấy danh mục (categories) và render ra menu
 async function fetchCategories() {
     try {
         const res = await fetch(`${API_BASE}/categories`);
@@ -199,13 +185,65 @@ async function fetchCategories() {
     }
 }
 
+
+// ================== CLASS ==================
+
+// Class để render danh mục (Categories)
+class CategoryRenderer {
+    renderCategories(categories) {
+        const container = document.getElementById("categoriesList");
+        if (!container) {
+            console.warn("Element 'categoriesList' not found.");
+            return;
+        }
+
+        if (!Array.isArray(categories) || categories.length === 0) {
+            container.innerHTML = "<span>No categories available</span>";
+            return;
+        }
+
+        container.innerHTML = categories.map(c => `
+            <a href="formcategory.html?id=${c.id}" class="nav-link">${c.name}</a>
+        `).join("");
+    }
+}
+
+
+// ================== UI EVENTS ==================
+
+// Toggle giữa "Stream" và "Following"
+const btnStream = document.getElementById("btn-stream");
+const btnFollowing = document.getElementById("btn-following");
+const followingSection = document.getElementById("following-section");
+const articleList = document.getElementById("article-list");
+
+btnStream.addEventListener("click", async () => {
+    btnStream.classList.add("active", "btn-dark");
+    btnStream.classList.remove("btn-danger");
+    btnFollowing.classList.remove("active", "btn-dark");
+    btnFollowing.classList.add("btn-danger");
+    followingSection.classList.add("d-none");
+    articleList.classList.remove("d-none");
+
+    await fetchRandomArticles();
+});
+
+btnFollowing.addEventListener("click", () => {
+    btnFollowing.classList.add("active", "btn-dark");
+    btnFollowing.classList.remove("btn-danger");
+    btnStream.classList.remove("active", "btn-dark");
+    btnStream.classList.add("btn-danger");
+    followingSection.classList.remove("d-none");
+    articleList.classList.add("d-none");
+});
+
+
+// ================== AUTH & INIT ==================
+
+// Render trạng thái đăng nhập (Sign In / Account)
 document.addEventListener("DOMContentLoaded", () => {
   const authArea = document.getElementById("authArea");
-  const menuToggle = document.getElementById("menuToggle");
-  const mobileMenu = document.getElementById("mobileMenu");
-  const categoriesList = document.getElementById("categoriesList");
 
-  // --- Render phần đăng nhập / tài khoản ---
   function renderAuth() {
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -217,39 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --- Menu toggle cho mobile ---
-  if (menuToggle && mobileMenu && categoriesList) {
-    menuToggle.addEventListener("click", (e) => {
-      e.stopPropagation();
-
-      // Chỉ copy danh mục 1 lần duy nhất
-      if (!mobileMenu.dataset.populated) {
-        mobileMenu.innerHTML = categoriesList.innerHTML;
-        mobileMenu.dataset.populated = "true";
-      }
-
-      // Hiển thị / ẩn menu
-      mobileMenu.classList.toggle("active");
-    });
-
-    // Click ra ngoài thì ẩn menu
-    document.addEventListener("click", (e) => {
-      if (!mobileMenu.contains(e.target) && !menuToggle.contains(e.target)) {
-        mobileMenu.classList.remove("active");
-      }
-    });
-
-    // Khi resize về desktop thì ẩn menu
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 992) {
-        mobileMenu.classList.remove("active");
-      }
-    });
-  }
-
-  // --- Gọi các hàm khởi tạo ---
   renderAuth();
   fetchArticles();
-  fetchCategories();
+  fetchCategories(); 
 });
-

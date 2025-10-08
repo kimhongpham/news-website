@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,20 +22,11 @@
 		.divider{position:relative;margin:1.25rem 0;text-align:center}
 		.divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,0.1)}
 		.divider .divider-text{background:#0f0f0f;padding:0 .75rem;color:#666666;font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
-		/* Footer */
-.footer {background: #000000;padding: 40px 0 20px 0;border-top: 1px solid #333333;}
-.footer-container {max-width: 1200px;margin: 0 auto;padding: 0 20px;}
-.footer-logo {font-size: 32px;font-weight: 700;color: #ffffff;margin-bottom: 30px;}
-.footer-content {display: flex;justify-content: space-between;align-items: flex-start;margin-bottom: 30px;}
-.footer-links {display: flex;flex-direction: column;gap: 15px;}
-.footer-links-row {display: flex;gap: 30px;}
-.footer-links a {color: #cccccc;text-decoration: none;font-size: 14px;transition: color 0.3s;}
-.footer-links a:hover {color: #ffffff;}
-.footer-social {display: flex;gap: 15px;}
-.social-icon {width: 40px;height: 40px;background: #ff4500;border-radius: 50%;display: flex;align-items: center;justify-content: center;color: #ffffff;text-decoration: none;font-size: 18px;transition: background 0.3s;}
-.social-icon:hover {background: #e63e00;color: #ffffff;}
-.footer-copyright {color: #666666;font-size: 12px;text-align: center;border-top: 1px solid #333333;padding-top: 20px;}
-
+		.footer-link{color:#999999;text-decoration:none}
+		.footer-link:hover{color:#ffffff}
+		.footer-secondary .footer-link{color:#666666}
+		.footer-secondary .footer-link:hover{color:#999999}
+		
 		/* Form controls styling */
 		.form-control, .form-control:focus{
 			background:#1a1a1a;
@@ -112,21 +103,99 @@
 
 			<div id="message" class="alert d-none" role="alert"></div>
 
-			<!-- Chỉ hiển thị đăng nhập -->
+			<!-- Auth Tabs -->
 			<div class="d-flex justify-content-center mb-4">
-				<h3 style="color:#ff4500; font-weight:700;">ĐĂNG NHẬP</h3>
+				<button type="button" class="btn btn-link text-decoration-none me-3" id="loginTab" style="color:#ff4500; font-weight:700;">ĐĂNG NHẬP</button>
+				<button type="button" class="btn btn-link text-decoration-none" id="registerTab" style="color:#999;">ĐĂNG KÝ</button>
 			</div>
 
-			<!-- Login Form - Chỉ Gmail -->
-			<div class="text-center">
-				<h1 class="form-title h2 mb-4">Chào mừng bạn đến với TheGRID</h1>
-				<p class="form-subtitle mb-4">Đăng nhập bằng tài khoản Google của bạn</p>
+			<!-- Login Form -->
+			<form id="loginForm" novalidate class="text-center">
+				<h1 class="form-title h2 mb-4">Chào mừng trở lại</h1>
+
+				<div class="mb-3 text-start">
+					<label for="loginUsername" class="form-label">Tên đăng nhập</label>
+					<input type="text" id="loginUsername" name="username" class="form-control" required autocomplete="username" placeholder="your_username">
+				</div>
+
+				<div class="mb-4 text-start">
+					<label for="loginPassword" class="form-label">Mật khẩu</label>
+					<input type="password" id="loginPassword" name="password" class="form-control" required minlength="6" autocomplete="current-password" placeholder="••••••••">
+				</div>
+
+				<button type="submit" class="btn btn-primary w-100 rounded-pill py-3" id="loginBtn">
+					Đăng nhập
+				</button>
+
+				<div class="text-center mt-3">
+					<a href="#" id="forgotPasswordLink" class="text-decoration-none" style="color:#ff4500; font-size:14px;">Quên mật khẩu?</a>
+				</div>
+			</form>
+
+			<!-- Forgot Password Form -->
+			<form id="forgotForm" novalidate class="text-center" style="display:none;">
+				<h1 class="form-title h2 mb-4">Khôi phục mật khẩu</h1>
+				<p class="form-subtitle small mx-auto mb-4" style="max-width:320px; color:#999;">
+					Nhập email của bạn, chúng tôi sẽ gửi liên kết để đặt lại mật khẩu.
+				</p>
+
+				<div class="mb-4 text-start">
+					<label for="forgotEmail" class="form-label">Email</label>
+					<input type="email" id="forgotEmail" name="email" class="form-control" required autocomplete="email" placeholder="you@example.com">
+				</div>
+
+				<button type="submit" class="btn btn-primary w-100 rounded-pill py-3 mb-3" id="resetBtn">
+					Gửi liên kết khôi phục
+				</button>
+
+				<div class="text-center">
+					<a href="#" id="backToLoginLink" class="text-decoration-none" style="color:#999; font-size:14px;">Trở về đăng nhập</a>
+				</div>
+			</form>
+
+			<!-- Register Form -->
+			<form id="registerForm" novalidate class="text-center" style="display:none;">
+				<h1 class="form-title h2 mb-4">Tạo tài khoản mới</h1>
+
+				<div class="mb-3 text-start">
+					<label for="regUsername" class="form-label">Tên đăng nhập</label>
+					<input type="text" id="regUsername" name="username" class="form-control" required autocomplete="username" placeholder="your_username">
+				</div>
+
+				<div class="mb-3 text-start">
+					<label for="regEmail" class="form-label">Email</label>
+					<input type="email" id="regEmail" name="email" class="form-control" required autocomplete="email" placeholder="you@example.com">
+				</div>
+
+				<div class="mb-3 text-start">
+					<label for="regFullName" class="form-label">Họ và tên</label>
+					<input type="text" id="regFullName" name="fullName" class="form-control" required placeholder="Nguyễn Văn A">
+				</div>
+
+				<div class="mb-4 text-start">
+					<label for="regPassword" class="form-label">Mật khẩu</label>
+					<input type="password" id="regPassword" name="password" class="form-control" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+				</div>
+
+				<button type="submit" class="btn btn-primary w-100 rounded-pill py-3" id="registerBtn">
+					Đăng ký
+				</button>
+			</form>
+
+			<div class="divider">
+				<span class="divider-text">hoặc</span>
 			</div>
 
+			<div class="d-grid gap-2 mt-3">
+				<button type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 py-2" id="facebookBtn">
+					<svg class="social-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+					</svg>
+					Đăng nhập với Facebook
+				</button>
 
-			<div class="d-grid gap-2 mt-4">
-				<button type="button" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 py-3" id="googleBtn" style="font-size: 16px; font-weight: 600;">
-					<svg class="social-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+				<button type="button" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 py-2" id="googleBtn">
+					<svg class="social-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 						<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
 						<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
 						<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -135,49 +204,34 @@
 					Đăng nhập với Google
 				</button>
 			</div>
-
-			<div class="text-center mt-4">
-				<p class="small" style="color: #999;">Bằng cách đăng nhập, bạn đồng ý với <a href="#" style="color: #ff4500;">Điều khoản sử dụng</a> và <a href="#" style="color: #ff4500;">Chính sách bảo mật</a> của chúng tôi.</p>
-			</div>
 		</div>
 	</main>
-		<!-- Footer -->
-	<footer class="footer">
-		<div class="footer-container">
-			<div class="footer-logo">.TheGRID</div>
-			<div class="footer-content">
-				<div class="footer-links">
-					<div class="footer-links-row">
-						<a href="#">Liên hệ</a>
-						<a href="#">Góp ý</a>
-						<a href="#">Quy tắc cộng đồng</a>
-						<a href="#">Giới thiệu</a>
-						<a href="#">Tuyên bố đạo đức</a>
-						<a href="#">Cách chúng tôi đánh giá sản phẩm</a>
-					</div>
-					<div class="footer-links-row">
-						<a href="#">Cài đặt Cookie</a>
-						<a href="#">Điều khoản sử dụng</a>
-						<a href="#">Chính sách bảo mật</a>
-						<a href="#">Chính sách Cookie</a>
-						<a href="#">Câu hỏi về bản quyền</a>
-						<a href="#">Khả năng tiếp cận</a>
-						<a href="#">Trạng thái hệ thống</a>
-					</div>
-				</div>
-				<div class="footer-social">
-					<a href="#" class="social-icon">@</a>
-					<a href="#" class="social-icon">f</a>
-					<a href="#" class="social-icon">in</a>
-					<a href="#" class="social-icon">→</a>
-				</div>
+
+	<footer class="footer mt-auto">
+		<div class="container py-3">
+			<div class="d-flex flex-wrap justify-content-center gap-3 mb-2">
+                <a href="#contact" class="footer-link small">Contact</a>
+                <a href="#tip-us" class="footer-link small">Tip us</a>
+                <a href="#community" class="footer-link small">Community Guidelines</a>
+                <a href="#about" class="footer-link small">About</a>
+                <a href="#ethics" class="footer-link small">Ethics Statement</a>
+                <a href="#howilie" class="footer-link small">HowlIie Rate and Review Products</a>
 			</div>
-			<div class="footer-copyright">2025 TheGRID</div>
+			<div class="footer-secondary d-flex flex-wrap justify-content-center gap-3 mb-2">
+				<a href="#cookie-settings" class="footer-link small">Cookie Settings</a>
+				<a href="#terms" class="footer-link small">Terms of Use</a>
+				<a href="#privacy" class="footer-link small">Privacy Notice</a>
+				<a href="#cookie-policy" class="footer-link small">Cookie Policy</a>
+				<a href="#licensing" class="footer-link small">Licensing FAQ</a>
+				<a href="#accessibility" class="footer-link small">Accessibility</a>
+				<a href="#platform-status" class="footer-link small">Platform Status</a>
+			</div>
+			<div class="text-center text-secondary small">
+				2025 TheGRID
+			</div>
 		</div>
 	</footer>
-	<!-- Google API -->
-	<script src="https://apis.google.com/js/api.js"></script>
-	
+
 	<!-- Bootstrap JS (for potential future components) -->
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 	<script src="login.js"></script>
