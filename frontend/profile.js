@@ -1,6 +1,6 @@
 // profile.js
 document.addEventListener('DOMContentLoaded', () => {
-    const API_BASE = "http://localhost:3000";
+    const API_BASE = "http://localhost:5000";
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user'));
     const passwordModal = new bootstrap.Modal(document.getElementById('passwordModal'));
@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return data;
         }
     }
+    
 
     /* ==============================
      *  UI CONTROLLER (OOP)
@@ -104,18 +105,17 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const data = await this.userService.getProfile();
                 this.originalProfileData = {
-                    fullName: data.fullName,
+                    fullName: data.full_name,
                     email: data.email
                 };
 
-                this.greetingHeader.textContent = `Hi there, ${data.fullName}!`;
+                this.greetingHeader.textContent = `Hi there, ${data.full_name}!`;
                 this.usernameInput.value = data.username;
-                this.fullNameInput.value = data.fullName;
+                this.fullNameInput.value = data.full_name;
                 this.emailInput.value = data.email;
 
                 this.resetEditButton();
             } catch (err) {
-                console.error("Profile load error:", err);
                 this.showMessage("Failed to load profile. Please login again.");
                 handleLogout();
             }
@@ -135,7 +135,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
                 this.disableEditMode();
             } catch (err) {
-                console.error("Save profile error:", err);
                 this.showMessage(err.message);
             }
         }
@@ -146,10 +145,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const confirmPassword = this.confirmPasswordInput.value;
 
             if (!currentPassword || !newPassword || !confirmPassword) {
-                return this.showMessage("Please fill in all fields.");
+                return alert("Please fill in all fields.");
             }
             if (newPassword !== confirmPassword) {
-                return this.showMessage("New passwords do not match.");
+                return alert("New passwords do not match.");
             }
 
             try {
@@ -160,8 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.newPasswordInput.value = "";
                 this.confirmPasswordInput.value = "";
             } catch (err) {
-                console.error("Change password error:", err);
-                this.showMessage(err.message);
+                alert(err.message);
             }
         }
 
