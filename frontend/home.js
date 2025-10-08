@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:5000"; 
+const API_BASE = "http://localhost:3000"; 
 
 function renderTopCommented(list) {
     const container = document.getElementById("top-stories");

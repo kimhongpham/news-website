@@ -1,6 +1,6 @@
 // profile.js
 document.addEventListener('DOMContentLoaded', () => {
-    const API_BASE = "http://localhost:5000";
+    const API_BASE = "http://localhost:3000";
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user'));
     const passwordModal = new bootstrap.Modal(document.getElementById('passwordModal'));
