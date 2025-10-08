@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:3000";
+const API_BASE = "http://localhost:5000";
 
 /* -------------------- Render Categories -------------------- */
 function renderCategories(categories) {
@@ -22,7 +22,7 @@ function renderCategoryInfo(category) {
     const topicDescription = document.querySelector(".topic-description");
 
     if (heroTitle) heroTitle.textContent = category?.name || "Category";
-    if (followBtn) followBtn.textContent = `+ Follow ${category?.name || ""}`;
+    if (followBtn) followBtn.textContent = `+ Theo dõi ${category?.name || ""}`;
     if (topicDescription) topicDescription.textContent = category?.description || "No description available.";
 
     document.title = category?.name 
