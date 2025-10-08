@@ -14,17 +14,15 @@ function renderCategories(categories) {
         <a href="#" class="nav__link" data-id="${c.id}">${c.name}</a>
     `).join("");
 
-    // ✅ Gắn sự kiện click cho từng category
+    // Gắn sự kiện click cho từng category
     container.querySelectorAll(".nav__link").forEach(link => {
         link.addEventListener("click", async (e) => {
             e.preventDefault();
             const categoryId = link.getAttribute("data-id");
 
-            // Lấy thông tin category
-            const category = await fetchCategoryById(categoryId);
-            if (category) {
-                document.title = `TheGRID - ${category.name}`;
-            }
+            // Update title
+            const category = categories.find(c => c.id == categoryId);
+            if (category) document.title = `TheGRID - ${category.name}`;
 
             // Lấy bài báo theo category
             const articles = await fetchArticlesByCategory(categoryId);
@@ -33,12 +31,13 @@ function renderCategories(categories) {
     });
 }
 
-/* -------------------- Render Articles trong Admin -------------------- */
+
+/* -------------------- Render Articles -------------------- */
 function renderAdminArticles(articles) {
     const section = document.querySelector(".articles-section");
     if (!section) return;
 
-    if (!articles.length) {
+    if (!articles || articles.length === 0) {
         section.innerHTML = "<p style='color:#fff'>Không có bài báo nào</p>";
         return;
     }
@@ -50,32 +49,22 @@ function renderAdminArticles(articles) {
                     ${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}
                 </div>
                 <h3 class="article-title">${a.title}</h3>
+                <p class="article-desc">${a.description || ""}</p>
             </div>
             <img class="article-image" src="${a.image_url || "default.jpg"}" alt="Article image">
         </article>
     `).join("");
 }
-
 /* -------------------- API calls -------------------- */
 async function fetchCategories() {
     try {
         const res = await fetch(`${API_BASE}/categories`);
         if (!res.ok) throw new Error("Không lấy được categories");
-        const data = await res.json();
-        return Array.isArray(data) ? data : data.data || [];
+        const result = await res.json();
+        return Array.isArray(result) ? result : result.data || [];
     } catch (e) {
         console.error("Categories error:", e);
         return [];
-    }
-}
-
-async function fetchCategoryById(id) {
-    try {
-        const categories = await fetchCategories();
-        return categories.find(c => c.id == id) || null;
-    } catch (e) {
-        console.error("Category error:", e);
-        return null;
     }
 }
 
@@ -83,29 +72,38 @@ async function fetchArticlesByCategory(id) {
     try {
         const res = await fetch(`${API_BASE}/articles/category/${id}`);
         if (!res.ok) throw new Error("Không lấy được articles trong category");
-        const data = await res.json();
-        return Array.isArray(data) ? data : data.data || [];
+        const result = await res.json();
+        console.log("Articles by category:", result);
+        // ✅ backend trả { data: [...] }
+        return Array.isArray(result) ? result : result.data || [];
     } catch (e) {
         console.error("Articles error:", e);
         return [];
     }
 }
 
-/* -------------------- Khởi chạy trang Admin -------------------- */
+
+async function fetchAllArticles() {
+    try {
+        const res = await fetch(`${API_BASE}/articles`);
+        if (!res.ok) throw new Error("Không lấy được articles");
+        const result = await res.json();
+        return Array.isArray(result) ? result : result.data || [];
+    } catch (e) {
+        console.error("Articles error:", e);
+        return [];
+    }
+}
+
+/* -------------------- Init Admin Page -------------------- */
 async function initAdminPage() {
     const categories = await fetchCategories();
     renderCategories(categories);
 
-    // Khi load trang lần đầu, lấy toàn bộ articles (nếu muốn)
-    try {
-        const res = await fetch(`${API_BASE}/articles`);
-        if (res.ok) {
-            const allArticles = await res.json();
-            renderAdminArticles(Array.isArray(allArticles) ? allArticles : allArticles.data || []);
-        }
-    } catch (e) {
-        console.error("Articles error:", e);
-    }
+    // Load tất cả bài báo khi trang load
+    const allArticles = await fetchAllArticles();
+    renderAdminArticles(allArticles);
 }
+
 
 document.addEventListener("DOMContentLoaded", initAdminPage);
