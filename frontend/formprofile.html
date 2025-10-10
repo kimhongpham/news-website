@@ -23,8 +23,9 @@
 			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 			background: #0f0f0f;
 			color: #ffffff;
-			height: 100vh;
+			min-height: 100vh;
 			overflow-x: hidden;
+			overflow-y: auto;
 		}
 
 		/* Header */
@@ -65,7 +66,7 @@
 
 		/* Main layout */
 		.main-container {
-			height: calc(100vh - 80px); /* Subtract header height */
+			min-height: calc(100vh - 80px); /* Subtract header height */
 			display: flex;
 		}
 
@@ -74,8 +75,7 @@
 			flex: 0 0 350px;
 			padding: 60px 40px;
 			background: #0f0f0f;
-			height: 100%;
-			overflow-y: auto;
+			min-height: calc(100vh - 80px);
 		}
 		.page-title { 
 			font-size: 48px; 
@@ -157,8 +157,7 @@
 			flex: 1;
 			padding: 60px 80px;
 			background: #0f0f0f;
-			height: 100%;
-			overflow-y: auto;
+			min-height: calc(100vh - 80px);
 		}
 
 		.greeting { 
@@ -338,6 +337,77 @@
 			color: #51d275;
 		}
 
+		/* Author registration form styles */
+		textarea.form-control {
+			resize: vertical;
+			min-height: 120px;
+		}
+
+		/* Specialty buttons */
+		.specialty-btn {
+			background: transparent;
+			border: 2px solid #ff4500;
+			color: #ff4500;
+			padding: 10px 20px;
+			border-radius: 25px;
+			font-size: 14px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			display: inline-flex;
+			align-items: center;
+		}
+		.specialty-btn:hover {
+			background: rgba(255, 69, 0, 0.1);
+		}
+		.specialty-btn.active {
+			background: #ff4500;
+			color: #ffffff;
+		}
+		.specialty-btn.active span {
+			display: inline-block;
+			transform: rotate(45deg);
+		}
+
+		/* Avatar preview */
+		.avatar-upload-container {
+			display: flex;
+			align-items: center;
+			gap: 20px;
+		}
+
+		.avatar-preview {
+			width: 120px;
+			height: 120px;
+			border-radius: 50%;
+			background: #333;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			overflow: hidden;
+			border: 2px dashed #666;
+		}
+
+		.avatar-preview img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		.avatar-preview-text {
+			color: #666;
+			font-size: 14px;
+			text-align: center;
+		}
+
+		.page-description {
+			color: #ccc;
+			font-weight: 500;
+			margin-bottom: 40px;
+			font-size: 16px;
+			line-height: 1.6;
+		}
+
 		/* Modal colors */
 		.modal-content { background: #1a1a1a; color: #ffffff; }
 		.modal-header { border-bottom: 1px solid #333333; }
@@ -363,13 +433,16 @@
 			}
 			.page-title { font-size: 36px; }
 			.greeting { font-size: 24px; }
-				.footer-content {
+			.footer-content {
 				flex-direction: column;
 				gap: 20px;
 			}
-			
 			.footer-links-row {
 				flex-wrap: wrap;
+			}
+			.avatar-upload-container {
+				flex-direction: column;
+				align-items: flex-start;
 			}
 		}
 		/* hiển thị nút menu & điều chỉnh layout cho màn nhỏ */
@@ -437,7 +510,7 @@
 			<nav class="menu">
 				<a href="#profile" class="menu-item active" id="profileLink">Hồ sơ</a>
 				<a href="#following" class="menu-item" id="followingLink">Theo dõi</a>
-				<a href="registerauthor.html" class="menu-item" id="subscriptionLink">Đăng kí trở thành tác giả</a>
+				<a href="#subscription" class="menu-item" id="subscriptionLink">Đăng kí trở thành tác giả</a>
 				<a href="#logout" class="menu-item" id="logoutBtn">Đăng xuất</a>
 			</nav>
 		</aside>
@@ -456,7 +529,6 @@
       <p><strong>Mật khẩu:</strong> </p>
       <div class="button-group mt-4">
         <button type="button" class="btn-save" id="editProfileBtn">CHỈNH SỬA</button>
-        <button type="button" class="btn-cancel" data-bs-toggle="modal" data-bs-target="#passwordModal">ĐỔI MẬT KHẨU</button>
       </div>
     </div>
 
@@ -491,46 +563,100 @@
     <div id="followingContent" style="margin-top:20px;"></div>
   </section>
 
+  <!-- Đăng ký trở thành tác giả -->
+  <section id="subscriptionSection" class="profile-section" style="display:none;">
+    <h2 class="greeting">Trở thành tác giả của<br>.TheGRID</h2>
+    <p class="page-description">
+      Trở độc giả thành người kể chuyện. Ứng tuyển tác giả .TheGRID<br>
+      và bắt đầu xuất bản bài viết của bạn
+    </p>
+    
+    <form id="authorApplicationForm">
+      <div class="form-group">
+        <label for="authorName" class="form-label">Họ và tên</label>
+        <input type="text" id="authorName" name="authorName" class="form-control" placeholder="Nhập họ và tên của bạn" required>
+        <small style="color: #666; font-size: 12px; display: block; margin-top: 8px;">Tên đầy đủ</small>
+      </div>
+
+      <div class="form-group">
+        <label for="authorEmail" class="form-label">Email</label>
+        <input type="email" id="authorEmail" name="authorEmail" class="form-control" placeholder="Nhập email của bạn" required>
+        <small style="color: #666; font-size: 12px; display: block; margin-top: 8px;">Địa chỉ email hợp lệ</small>
+      </div>
+
+      <div class="form-group">
+        <label for="authorPhone" class="form-label">Số điện thoại</label>
+        <input type="tel" id="authorPhone" name="authorPhone" class="form-control" placeholder="Nhập số điện thoại" required>
+      </div>
+
+      <div class="form-group">
+        <label for="authorPosition" class="form-label">Vị trí công việc</label>
+        <input type="text" id="authorPosition" name="authorPosition" class="form-control" placeholder="Nhập vị trí, vai trò công việc của bạn" required>
+      </div>
+
+      <div class="form-group">
+        <label for="authorBio" class="form-label">Mô tả về bản thân</label>
+        <textarea id="authorBio" name="authorBio" class="form-control" rows="5" placeholder="Viết nội dung mô tả, giới thiệu bản thân của bạn" required></textarea>
+        <small style="color: #666; font-size: 12px; display: block; margin-top: 8px;">Tối đa 400 ký tự</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Thêm ảnh đại diện</label>
+        <div class="avatar-upload-container">
+          <div id="avatarPreview" class="avatar-preview">
+            <span class="avatar-preview-text">Chưa có ảnh</span>
+          </div>
+          <div>
+            <input type="file" id="authorAvatar" name="authorAvatar" accept="image/*" style="display: none;">
+            <button type="button" class="btn-save" id="uploadAvatarBtn" style="background: transparent; border: 2px solid #ff4500; color: #ff4500; padding: 10px 20px;">TẢI ẢNH LÊN</button>
+            <p style="color: #666; font-size: 12px; margin-top: 8px;">Nhấn chọn định dạng PNG, JPEG, PDF hoặc kéo thả ảnh tại đây (tối đa 10MB)</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Chọn lĩnh vực, chuyên môn</label>
+        <div id="specialtyButtons" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px;">
+          <button type="button" class="specialty-btn" data-value="ai-research">
+            <span style="margin-right: 8px;">➕</span> AI Research
+          </button>
+          <button type="button" class="specialty-btn" data-value="machine-learning">
+            <span style="margin-right: 8px;">➕</span> Machine Learning
+          </button>
+          <button type="button" class="specialty-btn" data-value="ai-application">
+            <span style="margin-right: 8px;">➕</span> AI Application
+          </button>
+          <button type="button" class="specialty-btn" data-value="ethics-policy">
+            <span style="margin-right: 8px;">➕</span> Ethics & Policy
+          </button>
+          <button type="button" class="specialty-btn" data-value="society-future">
+            <span style="margin-right: 8px;">➕</span> Society & Future of Work
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="authorGithub" class="form-label">Liên kết Github</label>
+        <input type="url" id="authorGithub" name="authorGithub" class="form-control" placeholder="https://github.com/username">
+      </div>
+
+      <div class="form-group">
+        <label for="authorFacebook" class="form-label">Liên kết Facebook</label>
+        <input type="url" id="authorFacebook" name="authorFacebook" class="form-control" placeholder="https://facebook.com/username">
+      </div>
+
+      <div class="button-group" style="margin-top: 40px;">
+        <button type="submit" class="btn-save" style="padding: 14px 32px; font-size: 14px;">ĐĂNG KÝ TRỞ THÀNH TÁC GIẢ</button>
+        <button type="button" class="btn-cancel" id="cancelAuthorFormBtn" style="padding: 14px 32px; font-size: 14px;">HUỶ</button>
+      </div>
+    </form>
+  </section>
+
   <!-- Thông tin tác giả -->
   <section id="authorinfoSection" class="profile-section" style="display:none;">
     <h2 class="greeting">Thông tin tác giả</h2>
-    <p style="color:#ccc; font-weight:500;">Quản lý thông tin và hoạt động tác giả của bạn.</p>
-    
-    <div style="margin-top:30px;">
-      <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 24px; margin-bottom: 24px;">
-        <h3 style="color: #ff4500; font-size: 18px; font-weight: 600; margin-bottom: 16px;">Trạng thái tác giả</h3>
-        <p style="color: #51d275; font-weight: 500; margin-bottom: 8px;">✓ Đã được phê duyệt</p>
-        <p style="color: #ccc; font-size: 14px;">Bạn hiện là tác giả của .TheGRID và có thể đăng bài viết.</p>
-      </div>
-
-      <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 24px; margin-bottom: 24px;">
-        <h3 style="color: #ff4500; font-size: 18px; font-weight: 600; margin-bottom: 16px;">Thống kê bài viết</h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px;">
-          <div style="text-align: center;">
-            <div style="font-size: 24px; font-weight: 700; color: #fff;">0</div>
-            <div style="font-size: 12px; color: #999;">Bài đã đăng</div>
-          </div>
-          <div style="text-align: center;">
-            <div style="font-size: 24px; font-weight: 700; color: #fff;">0</div>
-            <div style="font-size: 12px; color: #999;">Lượt xem</div>
-          </div>
-          <div style="text-align: center;">
-            <div style="font-size: 24px; font-weight: 700; color: #fff;">0</div>
-            <div style="font-size: 12px; color: #999;">Bình luận</div>
-          </div>
-        </div>
-      </div>
-
-      <div style="background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 24px;">
-        <h3 style="color: #ff4500; font-size: 18px; font-weight: 600; margin-bottom: 16px;">Hành động nhanh</h3>
-        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-          <button class="btn-save" style="padding: 10px 20px; font-size: 14px;">Viết bài mới</button>
-          <button class="btn-cancel" style="padding: 10px 20px; font-size: 14px;">Quản lý bài viết</button>
-        </div>
-      </div>
-    </div>
+    <p style="color:#ccc; font-weight:500;">Nội dung sẽ được thêm vào sau.</p>
   </section>
-
 
 </main>
 </div>
