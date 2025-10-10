@@ -31,7 +31,7 @@ function renderTopCommented(list) {
 }
 
 function renderRandomArticles(list) {
-    const container = document.getElementById("article-list"); // đổi random-articles -> article-list
+    const container = document.getElementById("article-list");
     if (!container) return;
     container.innerHTML = "";
     list.forEach(a => {
@@ -59,36 +59,26 @@ function renderRandomArticles(list) {
     });
 }
 
-// === Gọi API lấy bài viết chính ===
-// === Gọi API lấy bài viết chính + danh sách ===
 async function fetchArticles() {
     try {
-        // Lấy bài mới nhất cho phần main article
         const latestRes = await fetch(`${API_BASE}/articles/latest`);
         if (!latestRes.ok) throw new Error("Không lấy được bài mới nhất");
         const latest = await latestRes.json();
-        if (latest.data) {
-            renderMainArticle(latest.data);
-        }
+        if (latest.data) renderMainArticle(latest.data);
 
-        // Lấy danh sách bài viết còn lại
         const res = await fetch(`${API_BASE}/articles`);
         if (!res.ok) throw new Error("Không lấy được danh sách articles");
         const result = await res.json();
         const articles = result.data || [];
-
-        // Bỏ bài mới nhất ra khỏi list để không bị lặp
         const filtered = articles.filter(a => a.id !== latest.data.id);
         renderArticleList(filtered);
-
-        // Gọi thêm các phần khác
         fetchTopCommented();
         fetchRandomArticles();
-
     } catch (err) {
         console.error("Fetch error:", err);
     }
 }
+
 class CategoryRenderer {
     renderCategories(categories) {
         const container = document.getElementById("categoriesList");
@@ -107,6 +97,7 @@ class CategoryRenderer {
         `).join("");
     }
 }
+
 async function fetchTopCommented() {
     try {
         const res = await fetch(`${API_BASE}/articles/top-commented`);
@@ -121,8 +112,6 @@ async function fetchTopCommented() {
 async function fetchRandomArticles() {
     try {
         const res = await fetch(`${API_BASE}/articles/random`);
-        // Có thể thêm ?limit=3 nếu bạn muốn ép buộc 3 bài
-        // const res = await fetch(`${API_BASE}/articles/random?limit=3`); 
         if (!res.ok) throw new Error("Không lấy được random articles");
         const { data } = await res.json();
         renderRandomArticles(data);
@@ -143,7 +132,6 @@ btnStream.addEventListener("click", async () => {
     btnFollowing.classList.add("btn-danger");
     followingSection.classList.add("d-none");
     articleList.classList.remove("d-none");
-
     await fetchRandomArticles();
 });
 
@@ -160,7 +148,6 @@ function renderMainArticle(article) {
     document.querySelector(".main-article").onclick = () => {
         window.location.href = `formarticle.html?id=${article.id}`;
     };
-
     document.querySelector(".main-thumbnail").innerHTML = `
         <img src="${article.image_url}" alt="${article.title}" class="img-fluid rounded">
     `;
@@ -182,7 +169,6 @@ function renderArticleList(articles) {
             window.location.href = `formarticle.html?id=${a.id}`;
         };
         div.style.cursor = 'pointer'; 
-
         div.innerHTML = `
             <div class="d-flex">
                 <img src="${a.image_url}" class="me-3" style="width:120px;height:80px;object-fit:cover;">
@@ -200,10 +186,6 @@ function renderArticleList(articles) {
     });
 }
 
-function renderTopStoriesDetailed(articles) { /* Giữ nguyên các hàm không hiển thị */ }
-function renderTopStories(articles) { /* Giữ nguyên các hàm không hiển thị */ }
-function renderLatest(articles) { /* Giữ nguyên các hàm không hiển thị */ }
-
 async function fetchCategories() {
     try {
         const res = await fetch(`${API_BASE}/categories`);
@@ -217,31 +199,57 @@ async function fetchCategories() {
     }
 }
 
-// document.addEventListener("DOMContentLoaded", () => {
-//     fetchArticles();
-//     fetchCategories(); 
-// });
 document.addEventListener("DOMContentLoaded", () => {
   const authArea = document.getElementById("authArea");
+  const menuToggle = document.getElementById("menuToggle");
+  const mobileMenu = document.getElementById("mobileMenu");
+  const categoriesList = document.getElementById("categoriesList");
 
+  // --- Render phần đăng nhập / tài khoản ---
   function renderAuth() {
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user") || "null");
 
     if (!token || !user) {
-      // Chưa login → nút Sign In
-      authArea.innerHTML = `
-        <a href="formlogin.html" class="signin-btn">Sign In</a>
-      `;
+      authArea.innerHTML = `<a href="formlogin.html" class="signin-btn">Đăng nhập</a>`;
     } else {
-      // Đã login → nút Account
-      authArea.innerHTML = `
-        <a href="formprofile.html" class="signin-btn">Account</a>
-      `;
+      authArea.innerHTML = `<a href="formprofile.html" class="signin-btn">Tài khoản</a>`;
     }
   }
 
+  // --- Menu toggle cho mobile ---
+  if (menuToggle && mobileMenu && categoriesList) {
+    menuToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+
+      // Chỉ copy danh mục 1 lần duy nhất
+      if (!mobileMenu.dataset.populated) {
+        mobileMenu.innerHTML = categoriesList.innerHTML;
+        mobileMenu.dataset.populated = "true";
+      }
+
+      // Hiển thị / ẩn menu
+      mobileMenu.classList.toggle("active");
+    });
+
+    // Click ra ngoài thì ẩn menu
+    document.addEventListener("click", (e) => {
+      if (!mobileMenu.contains(e.target) && !menuToggle.contains(e.target)) {
+        mobileMenu.classList.remove("active");
+      }
+    });
+
+    // Khi resize về desktop thì ẩn menu
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 992) {
+        mobileMenu.classList.remove("active");
+      }
+    });
+  }
+
+  // --- Gọi các hàm khởi tạo ---
   renderAuth();
   fetchArticles();
-fetchCategories(); 
+  fetchCategories();
 });
+

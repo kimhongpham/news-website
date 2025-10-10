@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>Createarticle</title>
+</head>
+
+<style>
+
+
+    .header {
+        height: 80px;
+        background-color: #000000;
+    }
+
+    .header a {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        font-weight: 700;
+        font-size: 40px;
+        color: #f24b1a;
+        text-decoration: none;
+    }
+
+    .btn__back{
+        margin: 12px 8px;
+        width: 150px;
+        height: 40px;
+        background-color: #000000;
+        border-color: #f24b1a;
+        color: #f24b1a;
+        border-radius: 12px;
+    }
+
+    .btn__create--story{
+        margin: 12px 8px;
+        width: 200px;
+        color: #4E4E4E;
+        background-color: #202020;
+        border-radius: 12px;
+        height: 40px;
+        margin-left: auto;
+    }
+
+    .btn__create--story:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Hover chỉ khi button được enable */
+    .btn__create--story:not(:disabled):hover {
+        background-color: #f24b1a;  /* màu cam */
+        color: #fff;
+    }
+
+    .container-fluid {
+        background-color: #000000;
+        display: flex;
+        justify-content: center; /* căn giữa ngang */
+        align-items: flex-start; /* hoặc center nếu muốn giữa dọc */
+    }
+
+
+    #categories {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .category input {
+        display: none; /* ẩn checkbox gốc */
+    }
+
+    .category span {
+        display: inline-block;
+        padding: 8px 16px;
+        border: 1px solid #f24b1a;
+        border-radius: 999px; /* bo tròn */
+        color: #f24b1a;
+        font-size: 20px;
+        cursor: pointer;
+        font-weight: 250;
+        transition: all 0.2s ease;
+    }
+
+    /* Khi hover */
+    .category span:hover {
+        background: rgba(242, 75, 26, 0.1);
+    }
+
+    /* Khi chọn */
+    .category input:checked + span {
+        background: #f24b1a;
+        color: #FEFEFE;
+    }
+
+    .category span::before {
+        content: "+";
+        font-weight: bold;
+    }
+
+    /* Khi checked đổi sang dấu ✓ */
+    .category input:checked + span::before {
+        content: "✓";
+    }
+
+
+    /* Footer */
+    .footer {
+        background: #000000;
+        padding: 40px 0 20px 0;
+        border-top: 1px solid #333333;
+    }
+
+    .footer-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    .footer-logo {
+        font-size: 32px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 30px;
+    }
+
+    .footer-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 30px;
+    }
+
+    .footer-links {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .footer-links-row {
+        display: flex;
+        gap: 30px;
+    }
+
+    .footer-links a {
+        color: #cccccc;
+        text-decoration: none;
+        font-size: 14px;
+        transition: color 0.3s;
+    }
+
+    .footer-links a:hover {
+        color: #ffffff;
+    }
+
+    .footer-social {
+        display: flex;
+        gap: 15px;
+    }
+
+    .social-icon {
+        width: 40px;
+        height: 40px;
+        background: #ff4500;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 18px;
+        transition: background 0.3s;
+    }
+
+    .social-icon:hover {
+        background: #e63e00;
+        color: #ffffff;
+    }
+
+
+    .form-group {
+        margin-bottom: 24px;
+        display: flex;
+        flex-direction: column;
+        max-width: 600px; /* cho form gọn */
+    }
+
+    .form-group label {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #fff;
+    }
+
+    .form-group input,
+    .form-group textarea {
+        background: #111;
+        border: 1px solid #333;
+        color: #fff;
+        padding: 12px;
+        border-radius: 4px;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+        border-color: #f24b1a;
+    }
+
+    .form-note {
+        margin-top: 6px;
+        font-size: 12px;
+        color: #aaa;
+    }
+
+
+    .upload-cover {
+        margin: 12px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 40px;
+        color: #fff;
+    }
+
+    .upload-info {
+        flex: 1;
+    }
+
+    .upload-info h3 {
+        margin-bottom: 12px;
+    }
+
+    .upload-info .note {
+        font-size: 14px;
+        color: #aaa;
+        margin: 8px 0 20px;
+    }
+
+    .btn-upload {
+        display: inline-block;
+        border: 1px solid #f24b1a;
+        color: #f24b1a;
+        padding: 10px 20px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-upload:hover {
+        background: #f24b1a;
+        color: #000;
+    }
+
+    /* Ẩn input file */
+    .btn-upload input {
+        display: none;
+    }
+
+    .upload-preview {
+        width: 200px;
+        height: 200px;
+        border: 1px solid #333;
+        background: repeating-conic-gradient(#ddd 0% 25%, transparent 0% 50%) 
+                    50% / 20px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .upload-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;   /* ảnh luôn lấp đầy khung, nhưng có thể bị crop */
+        display: none;
+    }
+
+
+    .footer-copyright {
+        color: #666666;
+        font-size: 12px;
+        text-align: center;
+        border-top: 1px solid #333333;
+        padding-top: 20px;
+    }
+
+    @media (max-width: 768px) {			
+    .footer-content {
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .footer-links-row {
+        flex-wrap: wrap;
+    }
+}
+</style>
+<body>
+    <header class="header d-flex align-items-center">
+        <button class="btn__back" onclick="window.location.href='formadmin.html'">Back</button>
+
+        <a href="index.html">
+            <span>.</span>TheGRID
+        </a>
+        <button class="btn__create--story" disabled="Vui lòng điền đầy đủ thông tin">Create a story +</button>
+
+    </header>
+
+    <div class="container-fluid" style="background-color: #000000;">
+        <div class="container__content" style="width: 100%; max-width: 700px; /* Giới hạn chiều ngang */">
+            <div class="form-group">
+                <label for="title">Title story</label>
+                <input type="text" id="title" maxlength="80" placeholder="Enter story title" style="height: 48px;">
+                <span class="form-note">Maximum 80 characters</span>
+            </div>
+
+            <div class="form-group">
+                <label for="desc">Description</label>
+                <textarea id="desc" maxlength="400" placeholder="Add descriptive content about the article" style="height: 120px;"></textarea>
+                <span class="form-note">Maximum 400 characters</span>
+            </div>
+
+            <div></div>
+            
+            <div class="form-group">
+                <label for="checkbox">Select the topic of the story</label>
+                <div id="categories">
+                <label class="category">
+                    <input type="checkbox" name="categories" value="AI Research">
+                    <span> AI Research</span>
+                </label>
+
+                <label class="category">
+                    <input type="checkbox" name="categories" value="Machine Learning">
+                    <span> Machine Learning</span>
+                </label>
+
+                <label class="category">
+                    <input type="checkbox" name="categories" value="AI Application">
+                    <span> AI Application</span>
+                </label>
+
+                <label class="category">
+                    <input type="checkbox" name="categories" value="Ethics & Policy">
+                    <span> Ethics & Policy</span>
+                </label>
+
+                <label class="category">
+                    <input type="checkbox" name="categories" value="Society & Future of Work">
+                    <span> Society & Future of Work</span>
+                </label>
+                </div>
+
+            </div>
+
+            <div class="upload-cover">
+                <div class="upload-info">
+                    <h3>Add cover photo</h3>
+                    <p><strong>Click or drag files here to upload files</strong></p>
+                    <p class="note">Accepted formats: PNG, JPEG, PDF. Maximum size 100 MB</p>
+
+                    <label class="btn-upload">
+                    <input type="file" id="coverInput" accept="image/png, image/jpeg, application/pdf">
+                    <span>📤 Choose file</span>
+                    </label>
+                </div>
+
+                <div class="upload-preview">
+                    <img id="coverPreview" src="" alt="Preview" />
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="content">Content</label>
+                <textarea id="content" maxlength="1200" placeholder="Enter the details of the story" style="height: 320px;"></textarea>
+                <span class="form-note">Maximum 1200 characters</span>
+            </div>
+        </div>
+    </div>
+    	<!-- Footer -->
+	<footer class="footer">
+		<div class="footer-container">
+			<div class="footer-logo">.TheGRID</div>
+			<div class="footer-content">
+				<div class="footer-links">
+					<div class="footer-links-row">
+						<a href="#">Liên hệ</a>
+						<a href="#">Góp ý</a>
+						<a href="#">Quy tắc cộng đồng</a>
+						<a href="#">Giới thiệu</a>
+						<a href="#">Tuyên bố đạo đức</a>
+						<a href="#">Cách chúng tôi đánh giá sản phẩm</a>
+					</div>
+					<div class="footer-links-row">
+						<a href="#">Cài đặt Cookie</a>
+						<a href="#">Điều khoản sử dụng</a>
+						<a href="#">Chính sách bảo mật</a>
+						<a href="#">Chính sách Cookie</a>
+						<a href="#">Câu hỏi về bản quyền</a>
+						<a href="#">Khả năng tiếp cận</a>
+						<a href="#">Trạng thái hệ thống</a>
+					</div>
+				</div>
+				<div class="footer-social">
+					<a href="#" class="social-icon">@</a>
+					<a href="#" class="social-icon">f</a>
+					<a href="#" class="social-icon">in</a>
+					<a href="#" class="social-icon">→</a>
+				</div>
+			</div>
+			<div class="footer-copyright">2025 TheGRID</div>
+		</div>
+	</footer>
+</body>
+<script src="create.article.js"></script>
+</html>

@@ -75,9 +75,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         init() {
+            this.setupMenuBasedOnRole();
             this.loadProfile();
             this.bindEvents();
             this.showSection('profileSection');
+        }
+
+        setupMenuBasedOnRole() {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const subscriptionLink = document.getElementById('subscriptionLink');
+            
+            if (subscriptionLink) {
+                if (user.role === 'author' || user.role === 'admin') {
+                    // Show "Thông tin tác giả" for authors and admins
+                    subscriptionLink.style.display = 'block';
+                    subscriptionLink.textContent = 'Thông tin tác giả';
+                    subscriptionLink.href = '#authorinfo';
+                } else {
+                    // Show "Đăng kí trở thành tác giả" for readers
+                    subscriptionLink.style.display = 'block';
+                    subscriptionLink.textContent = 'Đăng kí trở thành tác giả';
+                    subscriptionLink.href = 'registerauthor.html';
+                }
+            }
         }
 
         showMessage(text, type = 'danger') {
@@ -95,7 +115,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             this.menuLinks.forEach(link => {
                 link.classList.remove('active');
-                if (link.id === sectionId.replace('Section', 'Link')) {
+                // Handle special case for authorinfoSection -> subscriptionLink
+                if (sectionId === 'authorinfoSection' && link.id === 'subscriptionLink') {
+                    link.classList.add('active');
+                } else if (link.id === sectionId.replace('Section', 'Link')) {
                     link.classList.add('active');
                 }
             });
@@ -109,14 +132,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     email: data.email
                 };
 
-                this.greetingHeader.textContent = `Xin chào, ${data.full_name}!`;
+                this.greetingHeader.textContent = `Hi there, ${data.full_name}!`;
                 this.usernameInput.value = data.username;
                 this.fullNameInput.value = data.full_name;
                 this.emailInput.value = data.email;
 
                 this.resetEditButton();
             } catch (err) {
-                this.showMessage("Không thể tải hồ sơ. Vui lòng đăng nhập lại.");
+                this.showMessage("Failed to load profile. Please login again.");
                 handleLogout();
             }
         }
@@ -130,9 +153,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 await this.userService.updateProfile(updatedData);
-                this.showMessage("Cập nhật hồ sơ thành công!", "success");
+                this.showMessage("Profile updated successfully!", "success");
                 this.originalProfileData = updatedData;
-                this.greetingHeader.textContent = `Xin chào, ${updatedData.fullName}!`;
+                this.greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
                 this.disableEditMode();
             } catch (err) {
                 this.showMessage(err.message);
@@ -145,16 +168,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const confirmPassword = this.confirmPasswordInput.value;
 
             if (!currentPassword || !newPassword || !confirmPassword) {
-                return alert("Điền đầy đủ tất cả các trường.");
+                return alert("Please fill in all fields.");
             }
             if (newPassword !== confirmPassword) {
-                return alert("Mật khẩu mới không khớp.");
+                return alert("New passwords do not match.");
             }
 
             try {
                 await this.userService.changePassword(currentPassword, newPassword);
                 passwordModal.hide();
-                this.showMessage("Đổi mật khẩu thành công!", "success");
+                this.showMessage("Password changed successfully!", "success");
                 this.currentPasswordInput.value = "";
                 this.newPasswordInput.value = "";
                 this.confirmPasswordInput.value = "";
@@ -167,8 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
             this.fullNameInput.readOnly = false;
             this.emailInput.readOnly = false;
             this.editBtnContainer.innerHTML = `
-                <button type="submit" class="btn-save">Lưu thay đổi</button>
-                <button type="button" class="btn-cancel" id="cancelEditBtn">Hủy</button>
+                <button type="submit" class="btn-save">Save Changes</button>
+                <button type="button" class="btn-cancel" id="cancelEditBtn">Cancel</button>
             `;
             document.getElementById('cancelEditBtn').addEventListener('click', () => this.disableEditMode());
         }
@@ -182,17 +205,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         resetEditButton() {
-            this.editBtnContainer.innerHTML = `<button type="button" class="btn-save" id="editProfileBtn">Chỉnh sửa hồ sơ</button>`;
+            this.editBtnContainer.innerHTML = `<button type="button" class="btn-save" id="editProfileBtn">Edit Profile</button>`;
             document.getElementById('editProfileBtn').addEventListener('click', () => this.enableEditMode());
         }
 
         bindEvents() {
             this.menuLinks.forEach(link => {
                 link.addEventListener('click', e => {
+                    // Don't prevent default for external links (subscriptionLink to registerauthor.html)
+                    if (link.id === 'subscriptionLink' && link.href.includes('.html')) {
+                        return; // Allow normal navigation to external page
+                    }
+                    
                     e.preventDefault();
                     if (link.id !== 'logoutLink') {
-                        const sectionId = link.id.replace('Link', 'Section');
-                        this.showSection(sectionId);
+                        // Handle special case for subscriptionLink -> authorinfoSection
+                        if (link.id === 'subscriptionLink' && link.href.includes('#authorinfo')) {
+                            this.showSection('authorinfoSection');
+                        } else {
+                            const sectionId = link.id.replace('Link', 'Section');
+                            this.showSection(sectionId);
+                        }
                     }
                 });
             });
@@ -203,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             this.logoutLink.addEventListener('click', e => {
                 e.preventDefault();
-                if (confirm("Bạn có chắc chắn muốn đăng xuất?")) handleLogout();
+                if (confirm("Are you sure you want to log out?")) handleLogout();
             });
         }
     }

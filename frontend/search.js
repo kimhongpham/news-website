@@ -1,12 +1,12 @@
 const API_BASE = "http://localhost:3000";
 
-/* -------------------- Render Search Results -------------------- */
+/* -------------------- Hiển thị kết quả tìm kiếm -------------------- */
 function renderSearchResults(articles, keyword) {
     const searchResultsContainer = document.getElementById("searchResults");
     const resultsSummary = document.getElementById("resultsSummary");
     const initialSearchPrompt = document.getElementById("initialSearchPrompt");
 
-    // Hide the initial prompt once a search is performed or keyword is present
+    // Ẩn phần hướng dẫn ban đầu khi đã có tìm kiếm hoặc từ khóa
     if (initialSearchPrompt) {
         initialSearchPrompt.style.display = "none";
     }
@@ -14,10 +14,10 @@ function renderSearchResults(articles, keyword) {
     if (!searchResultsContainer || !resultsSummary) return;
 
     if (keyword) {
-        resultsSummary.textContent = `${articles.length} results for "${keyword}"`;
+        resultsSummary.textContent = `${articles.length} kết quả cho "${keyword}"`;
     } else {
-        resultsSummary.textContent = ""; // Clear summary if no keyword
-        // If there's no keyword and no articles, maybe show the prompt again or a default message
+        resultsSummary.textContent = ""; // Xóa phần tóm tắt nếu không có từ khóa
+        // Nếu không có từ khóa và không có bài viết, hiển thị lại hướng dẫn hoặc thông báo mặc định
         if (articles.length === 0 && initialSearchPrompt) {
             initialSearchPrompt.style.display = "block";
         }
@@ -25,10 +25,10 @@ function renderSearchResults(articles, keyword) {
 
     if (!Array.isArray(articles) || articles.length === 0) {
         if (keyword) { 
-            // ĐÃ SỬA: Không in ra text chi tiết "No articles found"
+            // ĐÃ SỬA: Không in ra dòng chữ chi tiết “Không tìm thấy bài viết”
             searchResultsContainer.innerHTML = "";
         } else {
-            // Trường hợp không có từ khóa (khởi tạo trang), đặt chuỗi rỗng
+            // Trường hợp không có từ khóa (trang khởi tạo), đặt chuỗi rỗng
             searchResultsContainer.innerHTML = ""; 
         }
         return;
@@ -37,18 +37,18 @@ function renderSearchResults(articles, keyword) {
     searchResultsContainer.innerHTML = articles.map(a => `
         <div class="search-result-item">
             <div class="result-text-content">
-                <div class="result-category">${a.category_name ? a.category_name.toUpperCase() : "GENERAL"}</div>
+                <div class="result-category">${a.category_name ? a.category_name.toUpperCase() : "CHUNG"}</div>
                 <h3 class="result-title">
                     <a href="formarticle.html?id=${a.id}">${a.title}</a>
                 </h3>
                 <div class="result-meta">
-                    <span class="author-name">${a.author_name || "Unknown Author"}</span>
+                    <span class="author-name">${a.author_name || "Tác giả không xác định"}</span>
                     <span>•</span>
-                    <span>${new Date(a.created_at).toLocaleDateString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span>${new Date(a.created_at).toLocaleDateString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
                     <span>•</span>
                     <span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chat-text" viewBox="0 0 16 16">
-                            <path d="M2.678 11.894a1 1 0 0 1 .287.801 11 11 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-1.117.42-.45.718-.831.933-1.222a1 1 0 0 1 .607-.639C8.625 10.332 10.33 10 12 10c1.09 0 1.987.16 2.763.454a1.056 1.056 0 0 0 1.056-.402c.074-.153.11-.337.067-.514A.944.944 0 0 0 14.854 9H15c.01-.26.002-.519-.013-.778a5.5 5.5 0 0 0-.573-2.32c-.37-.8-.853-1.464-1.41-1.996S11.233 3 10 3c-.933 0-1.745-.246-2.456-.739A3.003 3.003 0 0 0 5.405 1C4.484 1 3.73 1.294 3.197 1.832c-.53.538-.89 1.258-1.107 2.052A4.001 4.001 0 0 0 1 5c0 1.063.294 2.032.802 2.87.51.84.97 1.57 1.408 2.063zM1.992 1.328a.5.5 0 0 0-.825.15A5.5 5.5 0 0 0 1 5c0 1.55.433 2.977 1.18 4.043.682.977 1.558 1.77 2.585 2.37.758.448 1.637.79 2.587 1.026A.5.5 0 0 0 7.5 13.5c0-.4-.36-.725-.807-.639A10.999 10.999 0 0 0 5.093 13c-.961-.26-1.954-.66-2.884-1.18a.5.5 0 0 0-.173-.042.5.5 0 0 0-.494.398c-.06.248-.1.52-.1.794a.5.5 0 0 0 .5.5c.072 0 .146-.02.217-.058A11 11 0 0 0 4.298 12h-.001c.212 0 .426-.035.636-.098.373-.117.707-.279.99-.481.57-.402 1.03-.923 1.353-1.492A7.001 7.001 0 0 1 12 11c1.55 0 2.977-.433 4.043-1.18.977-.682 1.77-1.558 2.37-2.585.448-.758.79-1.637 1.026-2.587a.5.5 0 0 0-.398-.825.5.5 0 0 0-.15.825 5.5 5.5 0 0 0 .825-.15.5.5 0 0 0-.15-.825zM12 9c.961-.26 1.954-.66 2.884-1.18a.5.5 0 0 0-.173-.042c-.06.248-.1.52-.1.794a.5.5 0 0 0 .5.5c.072 0 .146-.02.217-.058A11 11 0 0 0 14.298 8h-.001c.212 0 .426-.035.636-.098.373-.117.707-.279.99-.481.57-.402 1.03-.923 1.353-1.492A7.001 7.001 0 0 1 12 7c-1.55 0-2.977-.433-4.043-1.18-.977-.682-1.77-1.558-2.37-2.585-.448-.758-.79-1.637-1.026-2.587a.5.5 0 0 0-.398-.825.5.5 0 0 0-.15.825zM12 5c-.961-.26-1.954-.66-2.884-1.18a.5.5 0 0 0-.173-.042c-.06.248-.1.52-.1.794a.5.5 0 0 0 .5.5c.072 0 .146-.02.217-.058A11 11 0 0 0 14.298 4h-.001c.212 0 .426-.035.636-.098.373-.117.707-.279.99-.481.57-.402 1.03-.923 1.353-1.492A7.001 7.001 0 0 1 12 3c-1.55 0-2.977-.433-4.043-1.18-.977-.682-1.77-1.558-2.37-2.585-.448-.758-.79-1.637-1.026-2.587a.5.5 0 0 0-.398-.825.5.5 0 0 0-.15.825z"/>
+                            <path d="M2.678 11.894a1 1 0 0 1 .287.801 11 11 0 0 1-.398 2c1.395-.323 2.247-.697 2.634-1.117.42-.45.718-.831.933-1.222a1 1 0 0 1 .607-.639C8.625 10.332 10.33 10 12 10c1.09 0 1.987.16 2.763.454a1.056 1.056 0 0 0 1.056-.402c.074-.153.11-.337.067-.514A.944.944 0 0 0 14.854 9H15c.01-.26.002-.519-.013-.778a5.5 5.5 0 0 0-.573-2.32c-.37-.8-.853-1.464-1.41-1.996S11.233 3 10 3c-.933 0-1.745-.246-2.456-.739A3.003 3.003 0 0 0 5.405 1C4.484 1 3.73 1.294 3.197 1.832c-.53.538-.89 1.258-1.107 2.052A4.001 4.001 0 0 0 1 5c0 1.063.294 2.032.802 2.87.51.84.97 1.57 1.408 2.063z"/>
                         </svg>
                         ${a.comment_count || 0}
                     </span>
@@ -56,46 +56,46 @@ function renderSearchResults(articles, keyword) {
             </div>
             <div class="result-thumbnail">
                  <img src="${a.image_url || './images/default-thumbnail.jpg'}" 
-                alt="${a.title} thumbnail"
+                alt="Ảnh thu nhỏ của ${a.title}"
                 onerror="this.src='./images/default-thumbnail.jpg';">
             </div>
         </div>
     `).join("");
 }
 
-/* -------------------- API Call: Search -------------------- */
+/* -------------------- Gọi API: Tìm kiếm -------------------- */
 async function fetchSearchResults(keyword) {
     if (!keyword) return [];
 
     try {
-        // Đã sửa: Thay thế 'keyword' bằng 'q'
+        // Đã sửa: thay 'keyword' bằng 'q' trong query string
         const res = await fetch(`${API_BASE}/articles/search?q=${encodeURIComponent(keyword)}`);
         if (!res.ok) {
             const errorText = await res.text();
-            console.error(`Error fetching search results: ${res.status} - ${errorText}`);
-            throw new Error(`Failed to fetch search results: ${res.statusText}`);
+            console.error(`Lỗi khi lấy kết quả tìm kiếm: ${res.status} - ${errorText}`);
+            throw new Error(`Không thể lấy kết quả tìm kiếm: ${res.statusText}`);
         }
         const data = await res.json();
         return Array.isArray(data) ? data : data.data || [];
     } catch (e) {
-        console.error("Search API error:", e);
+        console.error("Lỗi API tìm kiếm:", e);
         return [];
     }
 }
 
-/* -------------------- API Call: Categories -------------------- */
+/* -------------------- Gọi API: Danh mục -------------------- */
 async function fetchCategories() {
     try {
-        // Thêm hàm fetch Categories, giả định endpoint là /categories
+        // Gọi API danh mục, giả định endpoint là /categories
         const res = await fetch(`${API_BASE}/categories`); 
         if (!res.ok) {
-            console.error(`Error fetching categories: ${res.status}`);
+            console.error(`Lỗi khi lấy danh mục: ${res.status}`);
             return [];
         }
         const data = await res.json();
         return Array.isArray(data) ? data : data.data || [];
     } catch (e) {
-        console.error("Category API error:", e);
+        console.error("Lỗi API danh mục:", e);
         return [];
     }
 }
@@ -104,12 +104,12 @@ class CategoryRenderer {
     renderCategories(categories) {
         const container = document.getElementById("categoriesList");
         if (!container) {
-            console.warn("Element 'categoriesList' not found. Cannot render categories in header.");
+            console.warn("Không tìm thấy phần tử 'categoriesList'. Không thể hiển thị danh mục trong header.");
             return;
         }
 
         if (!Array.isArray(categories) || categories.length === 0) {
-            container.innerHTML = "<span>No categories available</span>";
+            container.innerHTML = "<span>Không có danh mục nào</span>";
             return;
         }
 
@@ -119,10 +119,10 @@ class CategoryRenderer {
     }
 }
 
-/* -------------------- Init Search Page -------------------- */
+/* -------------------- Khởi tạo trang tìm kiếm -------------------- */
 async function initSearchPage() {
     const params = new URLSearchParams(window.location.search);
-    const keyword = params.get("q") ? params.get("q").trim() : ""; // trim() keyword from URL
+    const keyword = params.get("q") ? params.get("q").trim() : ""; // loại bỏ khoảng trắng trong từ khóa URL
 
     const searchInput = document.getElementById("searchInput");
     if (searchInput && keyword) {
@@ -133,13 +133,13 @@ async function initSearchPage() {
     renderSearchResults(articles, keyword);
 }
 
-/* -------------------- Form Submission Handler & Initialization -------------------- */
+/* -------------------- Xử lý form tìm kiếm & khởi tạo -------------------- */
 document.addEventListener("DOMContentLoaded", async () => {
-    // 1. Logic để lấy và in Category ra header
+    // 1. Lấy danh mục và hiển thị lên header
     const categories = await fetchCategories();
     new CategoryRenderer().renderCategories(categories);
 
-    // 2. Logic ngăn chặn form rỗng
+    // 2. Ngăn form gửi khi không nhập gì
     const searchForm = document.getElementById("searchForm");
     const searchInput = document.getElementById("searchInput");
 
@@ -154,6 +154,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    // 3. Logic khởi tạo trang tìm kiếm
+    // 3. Khởi tạo trang tìm kiếm khi tải
     initSearchPage();
 });

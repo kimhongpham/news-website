@@ -22,11 +22,20 @@
 		.divider{position:relative;margin:1.25rem 0;text-align:center}
 		.divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,0.1)}
 		.divider .divider-text{background:#0f0f0f;padding:0 .75rem;color:#666666;font-size:.75rem;text-transform:uppercase;letter-spacing:1px}
-		.footer-link{color:#999999;text-decoration:none}
-		.footer-link:hover{color:#ffffff}
-		.footer-secondary .footer-link{color:#666666}
-		.footer-secondary .footer-link:hover{color:#999999}
-		
+		/* Footer */
+.footer {background: #000000;padding: 40px 0 20px 0;border-top: 1px solid #333333;}
+.footer-container {max-width: 1200px;margin: 0 auto;padding: 0 20px;}
+.footer-logo {font-size: 32px;font-weight: 700;color: #ffffff;margin-bottom: 30px;}
+.footer-content {display: flex;justify-content: space-between;align-items: flex-start;margin-bottom: 30px;}
+.footer-links {display: flex;flex-direction: column;gap: 15px;}
+.footer-links-row {display: flex;gap: 30px;}
+.footer-links a {color: #cccccc;text-decoration: none;font-size: 14px;transition: color 0.3s;}
+.footer-links a:hover {color: #ffffff;}
+.footer-social {display: flex;gap: 15px;}
+.social-icon {width: 40px;height: 40px;background: #ff4500;border-radius: 50%;display: flex;align-items: center;justify-content: center;color: #ffffff;text-decoration: none;font-size: 18px;transition: background 0.3s;}
+.social-icon:hover {background: #e63e00;color: #ffffff;}
+.footer-copyright {color: #666666;font-size: 12px;text-align: center;border-top: 1px solid #333333;padding-top: 20px;}
+
 		/* Form controls styling */
 		.form-control, .form-control:focus{
 			background:#1a1a1a;
@@ -132,32 +141,40 @@
 			</div>
 		</div>
 	</main>
-
-	<footer class="footer mt-auto">
-		<div class="container py-3">
-			<div class="d-flex flex-wrap justify-content-center gap-3 mb-2">
-                <a href="#contact" class="footer-link small">Liên hệ</a>
-                <a href="#tip-us" class="footer-link small">Góp ý</a>
-                <a href="#community" class="footer-link small">Quy tắc cộng đồng</a>
-                <a href="#about" class="footer-link small">Giới thiệu</a>
-                <a href="#ethics" class="footer-link small">Tuyên bố đạo đức</a>
-                <a href="#howilie" class="footer-link small">Cách chúng tôi đánh giá sản phẩm</a>
+		<!-- Footer -->
+	<footer class="footer">
+		<div class="footer-container">
+			<div class="footer-logo">.TheGRID</div>
+			<div class="footer-content">
+				<div class="footer-links">
+					<div class="footer-links-row">
+						<a href="#">Liên hệ</a>
+						<a href="#">Góp ý</a>
+						<a href="#">Quy tắc cộng đồng</a>
+						<a href="#">Giới thiệu</a>
+						<a href="#">Tuyên bố đạo đức</a>
+						<a href="#">Cách chúng tôi đánh giá sản phẩm</a>
+					</div>
+					<div class="footer-links-row">
+						<a href="#">Cài đặt Cookie</a>
+						<a href="#">Điều khoản sử dụng</a>
+						<a href="#">Chính sách bảo mật</a>
+						<a href="#">Chính sách Cookie</a>
+						<a href="#">Câu hỏi về bản quyền</a>
+						<a href="#">Khả năng tiếp cận</a>
+						<a href="#">Trạng thái hệ thống</a>
+					</div>
+				</div>
+				<div class="footer-social">
+					<a href="#" class="social-icon">@</a>
+					<a href="#" class="social-icon">f</a>
+					<a href="#" class="social-icon">in</a>
+					<a href="#" class="social-icon">→</a>
+				</div>
 			</div>
-			<div class="footer-secondary d-flex flex-wrap justify-content-center gap-3 mb-2">
-				<a href="#cookie-settings" class="footer-link small">Cài đặt Cookie</a>
-				<a href="#terms" class="footer-link small">Điều khoản sử dụng</a>
-				<a href="#privacy" class="footer-link small">Chính sách bảo mật</a>
-				<a href="#cookie-policy" class="footer-link small">Chính sách Cookie</a>
-				<a href="#licensing" class="footer-link small">Câu hỏi về bản quyền</a>
-				<a href="#accessibility" class="footer-link small">Khả năng tiếp cận</a>
-				<a href="#platform-status" class="footer-link small">Trạng thái hệ thống</a>
-			</div>
-			<div class="text-center text-secondary small">
-				2025 TheGRID
-			</div>
+			<div class="footer-copyright">2025 TheGRID</div>
 		</div>
 	</footer>
-
 	<!-- Google API -->
 	<script src="https://apis.google.com/js/api.js"></script>
 	
