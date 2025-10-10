@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const API_BASE = "http://localhost:3000";
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user'));
-    const passwordModal = new bootstrap.Modal(document.getElementById('passwordModal'));
+    // Password modal removed since login is via Google
 
     if (!token || !user) {
         handleLogout();
@@ -27,9 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return this.request(`/users/profile`, "PUT", data);
         }
 
-        async changePassword(currentPassword, newPassword) {
-            return this.request(`/users/password`, "PUT", { currentPassword, newPassword });
-        }
+        // Password change method removed for Google login
 
         async request(path, method, body = null) {
             const res = await fetch(this.baseUrl + path, {
@@ -41,11 +39,173 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: body ? JSON.stringify(body) : null
             });
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || "Request failed");
             return data;
         }
     }
-    
+
+    /* ==============================
+     *  AUTHOR APPLICATION HANDLER
+     * ============================== */
+    class AuthorApplicationHandler {
+        constructor() {
+            this.form = document.getElementById('authorApplicationForm');
+            this.avatarInput = document.getElementById('authorAvatar');
+            this.uploadBtn = document.getElementById('uploadAvatarBtn');
+            this.avatarPreview = document.getElementById('avatarPreview');
+            this.specialtyButtons = document.querySelectorAll('.specialty-btn');
+            this.selectedSpecialties = [];
+            this.avatarFile = null;
+        }
+
+        init() {
+            this.bindEvents();
+        }
+
+        showMessage(text, type = 'danger') {
+            const messageDiv = document.getElementById('message');
+            if (messageDiv) {
+                messageDiv.textContent = text;
+                messageDiv.className = `alert alert-${type} show`;
+                setTimeout(() => {
+                    messageDiv.classList.remove('show');
+                }, 4000);
+            }
+        }
+
+        bindEvents() {
+            // Upload avatar button click
+            if (this.uploadBtn) {
+                this.uploadBtn.addEventListener('click', () => {
+                    this.avatarInput.click();
+                });
+            }
+
+            // Avatar file change
+            if (this.avatarInput) {
+                this.avatarInput.addEventListener('change', (e) => {
+                    this.handleAvatarUpload(e);
+                });
+            }
+
+            // Specialty buttons toggle
+            this.specialtyButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.toggleSpecialty(btn);
+                });
+            });
+
+            // Form submit
+            if (this.form) {
+                this.form.addEventListener('submit', (e) => {
+                    this.handleSubmit(e);
+                });
+            }
+
+            // Character count for bio
+            const bioTextarea = document.getElementById('authorBio');
+            if (bioTextarea) {
+                bioTextarea.addEventListener('input', (e) => {
+                    const maxLength = 400;
+                    const currentLength = e.target.value.length;
+                    if (currentLength > maxLength) {
+                        e.target.value = e.target.value.substring(0, maxLength);
+                    }
+                });
+            }
+
+            // Cancel button
+            const cancelBtn = document.getElementById('cancelAuthorFormBtn');
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', () => {
+                    // Switch back to profile section
+                    const profilePage = window.profilePageInstance;
+                    if (profilePage) {
+                        profilePage.showSection('profileSection');
+                    }
+                });
+            }
+        }
+
+        handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Validate file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                this.showMessage('Kích thước file không được vượt quá 10MB');
+                return;
+            }
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                this.showMessage('Vui lòng chọn file ảnh (PNG, JPEG, etc.)');
+                return;
+            }
+
+            this.avatarFile = file;
+
+            // Preview image
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                this.avatarPreview.innerHTML = `<img src="${event.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        toggleSpecialty(btn) {
+            const value = btn.dataset.value;
+            
+            if (btn.classList.contains('active')) {
+                btn.classList.remove('active');
+                this.selectedSpecialties = this.selectedSpecialties.filter(s => s !== value);
+            } else {
+                btn.classList.add('active');
+                this.selectedSpecialties.push(value);
+            }
+        }
+
+        handleSubmit(e) {
+            e.preventDefault();
+
+            // Validate specialties
+            if (this.selectedSpecialties.length === 0) {
+                this.showMessage('Vui lòng chọn ít nhất một lĩnh vực chuyên môn');
+                return;
+            }
+
+            // Get form data
+            const formData = {
+                name: document.getElementById('authorName').value,
+                email: document.getElementById('authorEmail').value,
+                phone: document.getElementById('authorPhone').value,
+                position: document.getElementById('authorPosition').value,
+                bio: document.getElementById('authorBio').value,
+                specialties: this.selectedSpecialties,
+                github: document.getElementById('authorGithub').value,
+                facebook: document.getElementById('authorFacebook').value,
+                avatar: this.avatarFile
+            };
+
+            console.log('Form data to submit:', formData);
+
+            // Show success message
+            this.showMessage('Đăng ký trở thành tác giả thành công! Chào mừng bạn đến với .TheGRID.', 'success');
+            
+            // Update user role to author (simulate approval)
+            const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+            currentUser.role = 'author';
+            localStorage.setItem('user', JSON.stringify(currentUser));
+            
+            // Update menu after successful registration
+            setTimeout(() => {
+                const profilePage = window.profilePageInstance;
+                if (profilePage) {
+                    profilePage.setupMenuBasedOnRole();
+                    profilePage.showSection('profileSection');
+                }
+            }, 2000);
+        }
+    }
 
     /* ==============================
      *  UI CONTROLLER (OOP)
@@ -60,24 +220,40 @@ document.addEventListener('DOMContentLoaded', () => {
             this.menuLinks = document.querySelectorAll('.menu-item');
             this.logoutLink = document.getElementById('logoutLink');
             this.greetingHeader = document.querySelector('.greeting');
-            this.profileForm = document.getElementById('profileForm');
+            this.profileForm = document.getElementById('profileEditForm');
             this.usernameInput = document.getElementById('username');
             this.fullNameInput = document.getElementById('fullName');
             this.emailInput = document.getElementById('email');
-            this.passwordInput = document.getElementById('password');
             this.editBtnContainer = document.querySelector('.button-group');
-            this.savePasswordBtn = document.getElementById('savePasswordChange');
-            this.currentPasswordInput = document.getElementById('currentPassword');
-            this.newPasswordInput = document.getElementById('newPassword');
-            this.confirmPasswordInput = document.getElementById('confirmPassword');
+            // Password-related elements removed for Google login
 
             this.originalProfileData = {};
         }
 
         init() {
+            this.setupMenuBasedOnRole();
             this.loadProfile();
             this.bindEvents();
             this.showSection('profileSection');
+        }
+
+        setupMenuBasedOnRole() {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const subscriptionLink = document.getElementById('subscriptionLink');
+            
+            if (subscriptionLink) {
+                if (user.role === 'author' || user.role === 'admin') {
+                    // Show "Thông tin tác giả" for authors and admins
+                    subscriptionLink.style.display = 'block';
+                    subscriptionLink.textContent = 'Thông tin tác giả';
+                    subscriptionLink.href = '#authorinfo';
+                } else {
+                    // Show "Đăng kí trở thành tác giả" for readers
+                    subscriptionLink.style.display = 'block';
+                    subscriptionLink.textContent = 'Đăng kí trở thành tác giả';
+                    subscriptionLink.href = '#subscription';
+                }
+            }
         }
 
         showMessage(text, type = 'danger') {
@@ -95,7 +271,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             this.menuLinks.forEach(link => {
                 link.classList.remove('active');
-                if (link.id === sectionId.replace('Section', 'Link')) {
+                // Handle special case for subscriptionLink
+                if (sectionId === 'subscriptionSection' && link.id === 'subscriptionLink') {
+                    link.classList.add('active');
+                } else if (link.id === sectionId.replace('Section', 'Link')) {
                     link.classList.add('active');
                 }
             });
@@ -103,16 +282,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async loadProfile() {
             try {
-                const data = await this.userService.getProfile();
+                // Use localStorage data for now (simulate API call)
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
                 this.originalProfileData = {
-                    fullName: data.full_name,
-                    email: data.email
+                    fullName: user.fullName || user.username || '',
+                    email: user.email || ''
                 };
 
-                this.greetingHeader.textContent = `Hi there, ${data.full_name}!`;
-                this.usernameInput.value = data.username;
-                this.fullNameInput.value = data.full_name;
-                this.emailInput.value = data.email;
+                // Update greeting
+                if (this.greetingHeader) {
+                    this.greetingHeader.textContent = `Xin chào, ${this.originalProfileData.fullName}!`;
+                }
+
+                // Update view elements
+                const viewUsername = document.getElementById('viewUsername');
+                const viewFullName = document.getElementById('viewFullName');
+                const viewEmail = document.getElementById('viewEmail');
+                
+                if (viewUsername) viewUsername.textContent = user.username || 'N/A';
+                if (viewFullName) viewFullName.textContent = this.originalProfileData.fullName;
+                if (viewEmail) viewEmail.textContent = this.originalProfileData.email;
+
+                // No password change functionality needed for Google login
+
+                // Update form elements
+                if (this.usernameInput) this.usernameInput.value = user.username || '';
+                if (this.fullNameInput) this.fullNameInput.value = this.originalProfileData.fullName;
+                if (this.emailInput) this.emailInput.value = this.originalProfileData.email;
 
                 this.resetEditButton();
             } catch (err) {
@@ -139,72 +335,88 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        async changePassword() {
-            const currentPassword = this.currentPasswordInput.value;
-            const newPassword = this.newPasswordInput.value;
-            const confirmPassword = this.confirmPasswordInput.value;
-
-            if (!currentPassword || !newPassword || !confirmPassword) {
-                return alert("Please fill in all fields.");
-            }
-            if (newPassword !== confirmPassword) {
-                return alert("New passwords do not match.");
-            }
-
-            try {
-                await this.userService.changePassword(currentPassword, newPassword);
-                passwordModal.hide();
-                this.showMessage("Password changed successfully!", "success");
-                this.currentPasswordInput.value = "";
-                this.newPasswordInput.value = "";
-                this.confirmPasswordInput.value = "";
-            } catch (err) {
-                alert(err.message);
-            }
-        }
+        // Password change functionality removed for Google login
 
         enableEditMode() {
-            this.fullNameInput.readOnly = false;
-            this.emailInput.readOnly = false;
-            this.editBtnContainer.innerHTML = `
-                <button type="submit" class="btn-save">Save Changes</button>
-                <button type="button" class="btn-cancel" id="cancelEditBtn">Cancel</button>
-            `;
-            document.getElementById('cancelEditBtn').addEventListener('click', () => this.disableEditMode());
+            // Hide view mode and show edit form
+            const profileView = document.getElementById('profileView');
+            const profileEditForm = document.getElementById('profileEditForm');
+            
+            if (profileView) profileView.style.display = 'none';
+            if (profileEditForm) profileEditForm.style.display = 'block';
+            
+            if (this.fullNameInput) this.fullNameInput.readOnly = false;
+            if (this.emailInput) this.emailInput.readOnly = false;
         }
 
         disableEditMode() {
-            this.fullNameInput.readOnly = true;
-            this.emailInput.readOnly = true;
-            this.fullNameInput.value = this.originalProfileData.fullName;
-            this.emailInput.value = this.originalProfileData.email;
-            this.resetEditButton();
+            // Show view mode and hide edit form
+            const profileView = document.getElementById('profileView');
+            const profileEditForm = document.getElementById('profileEditForm');
+            
+            if (profileView) profileView.style.display = 'block';
+            if (profileEditForm) profileEditForm.style.display = 'none';
+            
+            if (this.fullNameInput) {
+                this.fullNameInput.readOnly = true;
+                this.fullNameInput.value = this.originalProfileData.fullName;
+            }
+            if (this.emailInput) {
+                this.emailInput.readOnly = true;
+                this.emailInput.value = this.originalProfileData.email;
+            }
         }
 
         resetEditButton() {
-            this.editBtnContainer.innerHTML = `<button type="button" class="btn-save" id="editProfileBtn">Edit Profile</button>`;
-            document.getElementById('editProfileBtn').addEventListener('click', () => this.enableEditMode());
+            const editBtn = document.getElementById('editProfileBtn');
+            if (editBtn) {
+                editBtn.addEventListener('click', () => this.enableEditMode());
+            }
         }
 
         bindEvents() {
             this.menuLinks.forEach(link => {
                 link.addEventListener('click', e => {
                     e.preventDefault();
-                    if (link.id !== 'logoutLink') {
-                        const sectionId = link.id.replace('Link', 'Section');
-                        this.showSection(sectionId);
+                    if (link.id !== 'logoutBtn') {
+                        // Handle special case for subscriptionLink
+                        if (link.id === 'subscriptionLink') {
+                            if (link.href.includes('#subscription')) {
+                                this.showSection('subscriptionSection');
+                            }
+                            // Note: #authorinfo content will be added later
+                        } else {
+                            const sectionId = link.id.replace('Link', 'Section');
+                            this.showSection(sectionId);
+                        }
                     }
                 });
             });
 
-            this.profileForm.addEventListener('submit', e => this.saveProfile(e));
-            this.passwordInput.addEventListener('click', () => passwordModal.show());
-            this.savePasswordBtn.addEventListener('click', () => this.changePassword());
+            if (this.profileForm) {
+                this.profileForm.addEventListener('submit', e => this.saveProfile(e));
+            }
+            
+            // Cancel edit button
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+            if (cancelEditBtn) {
+                cancelEditBtn.addEventListener('click', () => this.disableEditMode());
+            }
+            
+            // Save profile button
+            const saveProfileBtn = document.getElementById('saveProfileBtn');
+            if (saveProfileBtn) {
+                saveProfileBtn.addEventListener('click', (e) => this.saveProfile(e));
+            }
+            // Password change functionality removed for Google login
 
-            this.logoutLink.addEventListener('click', e => {
-                e.preventDefault();
-                if (confirm("Are you sure you want to log out?")) handleLogout();
-            });
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', e => {
+                    e.preventDefault();
+                    if (confirm("Are you sure you want to log out?")) handleLogout();
+                });
+            }
         }
     }
 
@@ -222,5 +434,11 @@ document.addEventListener('DOMContentLoaded', () => {
      * ============================== */
     const userService = new UserService(API_BASE, token);
     const profilePage = new ProfilePage(userService);
+    const authorHandler = new AuthorApplicationHandler();
+    
+    // Make profilePage globally accessible for cross-component communication
+    window.profilePageInstance = profilePage;
+    
     profilePage.init();
+    authorHandler.init();
 });
