@@ -8,14 +8,21 @@ const handleAuthorRoutes = async (req, res) => {
   const method = req.method;
 
   try {
+    // Xác thực token
     if (!await verifyToken(req, res)) return true;
+
+    // Kiểm tra quyền author
     if (!await isAuthor(req, res)) return true;
 
     // ---- ARTICLES ----
-    if (method === "POST" && path === "/author/articles")
+    if (method === "POST" && path === "/author/articles") {
+      // Gán author_id từ token vào body
+      req.body.author_id = req.user.id; 
       return await adminArticleController.create(req, res);
+    }
 
     const articleIdMatch = path.match(/^\/author\/articles\/(\d+)$/);
+    
     if (articleIdMatch && method === "PUT") {
       req.params = { id: articleIdMatch[1] };
       return await adminArticleController.update(req, res);

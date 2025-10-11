@@ -22,14 +22,23 @@ const seedDatabase = async () => {
     const hashedPassword = await bcrypt.hash("password123", 10);
 
     // 1. Insert users
-    // ID 1: 'admin', ID 2: 'reader1'
+    // ID 1: 'admin', ID 2: 'reader1', ID 3: 'author1', ID 4: 'author2', ID 5: 'reader2'
     await db.query(
       `INSERT INTO users (username, email, password, full_name, role) VALUES 
-            ('admin', 'admin@ai-news.com', ?, 'Admin AI', 'admin'),
-            ('reader1', 'reader1@ai-news.com', ?, 'AI Reader', 'reader');`,
-      [hashedPassword, hashedPassword]
+        ('admin', 'admin@ai-news.com', ?, 'Admin AI', 'admin'),
+        ('reader1', 'reader1@ai-news.com', ?, 'AI Reader One', 'reader'),
+        ('author1', 'author1@ai-news.com', ?, 'AI Author One', 'author'), 
+        ('author2', 'author2@ai-news.com', ?, 'AI Author Two', 'author'), 
+        ('reader2', 'reader2@ai-news.com', ?, 'AI Reader Two', 'reader');`,
+      [
+        hashedPassword,
+        hashedPassword,
+        hashedPassword,
+        hashedPassword,
+        hashedPassword,
+      ]
     );
-    console.log("2 users created.");
+    console.log("5 users created.");
 
     // 2. Insert categories (ĐÃ CẬP NHẬT CÓ CỘT DESCRIPTION)
     // ID: 1: 'AI Research', 2: 'Machine Learning', 3: 'AI Application', 4: 'Ethics & Policy', 5: 'Society & Future of Work'

@@ -69,8 +69,13 @@ const handleAdminRoutes = async (req, res) => {
     }
 
     // ---- ARTICLES ----
-    if (method === "POST" && path === "/admin/articles")
+    if (method === "POST" && path === "/admin/articles") {
+      // ⭐ BỔ SUNG: Lấy ID từ token và gán cho body
+      if (req.user && req.user.id) {
+        req.body.author_id = req.user.id;
+      }
       return await handleRoute(req, res, adminArticleController, "create");
+    }
 
     const articleIdMatch = path.match(/^\/admin\/articles\/(\d+)$/);
     if (articleIdMatch && method === "PUT") {

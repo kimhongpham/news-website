@@ -79,15 +79,15 @@ FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
 
             -- Bảng comments
             CREATE TABLE IF NOT EXISTS comments (
-              id INT PRIMARY KEY AUTO_INCREMENT,
-              article_id INT NOT NULL,
-              user_id INT,
-              content TEXT NOT NULL,
-              status ENUM('pending','approved') DEFAULT 'pending',
-              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-              FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
-              FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-            );
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    article_id INT NOT NULL,
+    user_id INT,
+    content TEXT NOT NULL,
+    status ENUM('pending','approved', 'rejected') DEFAULT 'pending', 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
             
             -- Bảng subscriptions
             CREATE TABLE IF NOT EXISTS subscriptions (

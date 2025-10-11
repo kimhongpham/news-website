@@ -10,7 +10,7 @@ class Article extends BaseModel {
         this.description = data.description;
         this.image_url = data.image_url;
         this.content = data.content;
-        this.main_category_id = data.main_category_id;
+        this.main_category_id = data.main_category_id || data.categoryId; 
         this.author_id = data.author_id;
         this.status = data.status || 'draft';
         this.created_at = data.created_at;

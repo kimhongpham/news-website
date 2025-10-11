@@ -53,5 +53,49 @@ const isAdmin = async (req, res) => {
     return true; // Cho phép request tiếp tục
 };
 
+// ------------------------------------------------------------------
+// ⭐ BỔ SUNG: isAuthor
+// ------------------------------------------------------------------
 
-module.exports = { verifyToken, isAdmin };
+/**
+ * Middleware để kiểm tra xem người dùng đã xác thực có vai trò 'author' hoặc 'admin' (vai trò cao hơn) hay không.
+ * Phải được gọi SAU verifyToken.
+ * Trả về true nếu là author/admin, false và gửi response lỗi nếu không phải.
+ */
+const isAuthor = async (req, res) => {
+    // Vai trò author bao gồm cả admin
+    if (!req.user || (req.user.role !== 'author' && req.user.role !== 'admin')) {
+        sendResponse(res, 403, { error: 'Truy cập bị từ chối. Chỉ Author/Admin mới có quyền.' });
+        return false;
+    }
+    return true;
+};
+
+// ------------------------------------------------------------------
+// ⭐ BỔ SUNG: isReader (Khắc phục lỗi TypeError)
+// ------------------------------------------------------------------
+
+/**
+ * Middleware để kiểm tra xem người dùng đã xác thực có ít nhất vai trò 'reader' hay không.
+ * Tức là bất kỳ người dùng đã đăng nhập nào.
+ * Phải được gọi SAU verifyToken.
+ * Trả về true nếu đã đăng nhập, false và gửi response lỗi nếu chưa.
+ */
+const isReader = async (req, res) => {
+    // Bất kỳ user nào có req.user (tức là đã đăng nhập thành công) đều được coi là Reader
+    // Hoặc kiểm tra rõ ràng role: (req.user.role === 'reader' || req.user.role === 'author' || req.user.role === 'admin')
+    if (!req.user) {
+        // Mặc dù verifyToken đã xử lý, nhưng đây là kiểm tra bổ sung
+        sendResponse(res, 403, { error: 'Truy cập bị từ chối. Vui lòng đăng nhập.' });
+        return false;
+    }
+    // Nếu req.user tồn tại, request được phép tiếp tục (tức là user đã được xác thực/là Reader)
+    return true;
+};
+
+module.exports = { 
+    verifyToken, 
+    isAdmin,
+    isAuthor, // Export hàm mới
+    isReader  // Export hàm mới (Khắc phục lỗi TypeError)
+};
