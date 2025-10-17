@@ -1,10 +1,26 @@
-// profile.js
+
 document.addEventListener('DOMContentLoaded', () => {
     const API_BASE = "http://localhost:3000";
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user'));
     // Password modal removed since login is via Google
-
+    // ======= Gọi API Categories vào header =======
+    async function loadCategoriesToHeader() {
+        const listEl = document.getElementById("categoriesList");
+        if (!listEl) return;
+        try {
+            const res = await fetch(`${API_BASE}/categories`);
+            if (!res.ok) throw new Error("Không thể tải danh mục");
+            const data = await res.json();
+            const cats = Array.isArray(data) ? data : (data.data || []);
+            listEl.innerHTML = cats
+                .map(c => `<a href="formcategory.html?id=${c.id}" class="nav-link text-light">${c.name}</a>`)
+                .join("");
+        } catch (err) {
+            console.error("Lỗi khi tải danh mục:", err);
+            listEl.innerHTML = `<span class="text-danger">Không tải được danh mục</span>`;
+        }
+    }
     if (!token || !user) {
         handleLogout();
         return;
@@ -20,11 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         async getProfile() {
-            return this.request(`/users/profile`, "GET");
+            return this.request(`/reader/profile`, "GET");
         }
 
         async updateProfile(data) {
-            return this.request(`/users/profile`, "PUT", data);
+            return this.request(`/reader/profile`, "PUT", data);
         }
 
         // Password change method removed for Google login
@@ -282,19 +298,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async loadProfile() {
             try {
-                // Use localStorage data for now (simulate API call)
-                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                const response = await this.userService.getProfile();
+                const user = response.user;
+
                 this.originalProfileData = {
                     fullName: user.fullName || user.username || '',
                     email: user.email || ''
                 };
-
-                // Update greeting
+                
+                //
                 if (this.greetingHeader) {
                     this.greetingHeader.textContent = `Xin chào, ${this.originalProfileData.fullName}!`;
                 }
-
-                // Update view elements
+                //
                 const viewUsername = document.getElementById('viewUsername');
                 const viewFullName = document.getElementById('viewFullName');
                 const viewEmail = document.getElementById('viewEmail');
@@ -302,17 +318,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (viewUsername) viewUsername.textContent = user.username || 'N/A';
                 if (viewFullName) viewFullName.textContent = this.originalProfileData.fullName;
                 if (viewEmail) viewEmail.textContent = this.originalProfileData.email;
-
-                // No password change functionality needed for Google login
-
-                // Update form elements
+                //
                 if (this.usernameInput) this.usernameInput.value = user.username || '';
                 if (this.fullNameInput) this.fullNameInput.value = this.originalProfileData.fullName;
                 if (this.emailInput) this.emailInput.value = this.originalProfileData.email;
 
                 this.resetEditButton();
             } catch (err) {
-                this.showMessage("Failed to load profile. Please login again.");
+                console.error(err);
+                this.showMessage("Không thể tải hồ sơ người dùng, vui lòng đăng nhập lại.");
                 handleLogout();
             }
         }
@@ -323,15 +337,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 fullName: this.fullNameInput.value,
                 email: this.emailInput.value
             };
+            // --- Nếu người dùng nhập mật khẩu mới ---
+        const currentPassword = document.getElementById('currentPassword').value.trim();
+        const newPassword = document.getElementById('newPassword').value.trim();
+        const confirmPassword = document.getElementById('confirmPassword').value.trim();
 
+        if (newPassword || confirmPassword || currentPassword) {
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            this.showMessage("Vui lòng nhập đủ 3 ô mật khẩu để đổi mật khẩu");
+        return;
+        }
+        if (newPassword !== confirmPassword) {
+            this.showMessage("Mật khẩu xác nhận không trùng khớp");
+        return;
+        }
+        updatedData.currentPassword = currentPassword;
+        updatedData.newPassword = newPassword;
+        }
             try {
                 await this.userService.updateProfile(updatedData);
-                this.showMessage("Profile updated successfully!", "success");
+                this.showMessage("Cập nhật hồ sơ thành công!", "nice!");
                 this.originalProfileData = updatedData;
-                this.greetingHeader.textContent = `Hi there, ${updatedData.fullName}!`;
+                // Reset trường mật khẩu sau khi lưu
+                document.getElementById('currentPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+                this.greetingHeader.textContent = `Xin chào, ${updatedData.fullName}!`;
                 this.disableEditMode();
             } catch (err) {
-                this.showMessage(err.message);
+                this.showMessage("Không thể lưu hồ sơ, vui lòng thử lại sau");
             }
         }
 
@@ -414,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', e => {
                     e.preventDefault();
-                    if (confirm("Are you sure you want to log out?")) handleLogout();
+                    if (confirm("Bạn có chắc muốn đăng xuất?")) handleLogout();
                 });
             }
         }
@@ -438,7 +472,7 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Make profilePage globally accessible for cross-component communication
     window.profilePageInstance = profilePage;
-    
+    loadCategoriesToHeader();
     profilePage.init();
     authorHandler.init();
 });
