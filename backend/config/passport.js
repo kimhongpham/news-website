@@ -18,7 +18,7 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
-          // 🧩 Lấy email và tên đầy đủ
+          // Lấy email và tên đầy đủ
           const email =
             profile.emails && profile.emails.length > 0
               ? profile.emails[0].value
@@ -28,10 +28,10 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
             `${profile.name?.givenName || ""} ${profile.name?.familyName || ""}`.trim();
 
           if (!email) {
-            return done(new Error("Google profile missing email"), null);
+            return done(new Error("Thông tin email trong Google profile bị thiếu"), null);
           }
 
-          // 1️⃣ Tìm user theo email
+          // Tìm user theo email
           let user = await User.findByEmail(email);
 
           if (user) {
@@ -39,10 +39,10 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
             return done(null, user);
           }
 
-          // 2️⃣ Nếu chưa có → tạo user mới Google
+          // Nếu chưa có → tạo user mới Google
           let baseUsername = email.substring(0, email.indexOf("@"));
 
-          // 🚨 Làm sạch username: chỉ giữ chữ, số, gạch dưới
+          // Làm sạch username: chỉ giữ chữ, số, gạch dưới
           baseUsername = baseUsername.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase();
 
           // Nếu quá ngắn, thêm tiền tố
@@ -50,7 +50,7 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
             baseUsername = "google_user_" + baseUsername;
           }
 
-          // 3️⃣ Đảm bảo username là duy nhất
+          // Đảm bảo username là duy nhất
           let username = baseUsername;
           let count = 1;
           while (await User.findByUsername(username)) {
@@ -58,7 +58,7 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
             username = `${trimmed}${count++}`;
           }
 
-          // 4️⃣ Tạo user mới (KHÔNG truyền raw_password)
+          // Tạo user mới (KHÔNG truyền raw_password)
           const newUser = new User({
             username,
             email,
@@ -76,7 +76,7 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
   );
 } else {
   console.warn(
-    "⚠️ GOOGLE_CLIENT_ID / SECRET / CALLBACK_URL chưa được thiết lập — Google OAuth chưa kích hoạt."
+    "GOOGLE_CLIENT_ID / SECRET / CALLBACK_URL chưa được thiết lập — Google OAuth chưa kích hoạt."
   );
 }
 

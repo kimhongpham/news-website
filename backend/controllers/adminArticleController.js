@@ -47,5 +47,4 @@ class AdminArticleController extends ControllerBase {
     }
 }
 
-// Xuất class đã khởi tạo
 module.exports = new AdminArticleController();

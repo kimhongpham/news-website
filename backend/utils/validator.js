@@ -1,4 +1,3 @@
-//validate input (vd: đăng ký email).
 const validateUsername = (username) => {
     // Quy tắc: 3-20 ký tự, chỉ chứa chữ cái (hoa/thường), số, và dấu gạch dưới (_).
     const regex = /^[a-zA-Z0-9_]{3,20}$/;

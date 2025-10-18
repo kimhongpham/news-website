@@ -1,8 +1,11 @@
 const jwt = require('jsonwebtoken');
 const { sendResponse } = require('../utils/response');
 
-// Lấy secret key từ biến môi trường (hoặc dùng giá trị mặc định)
-const JWT_SECRET = process.env.JWT_SECRET || 'secret123';
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+    console.error("Lỗi: Biến môi trường 'JWT_SECRET' chưa được đặt! Vui lòng cấu hình nó.");
+}
 
 /**
  * Middleware để kiểm tra và xác thực token JWT.
@@ -22,10 +25,10 @@ const verifyToken = async (req, res) => {
     const token = authHeader.split(' ')[1];
 
     try {
-        // 2. Giải mã token
+        // Giải mã token
         const decoded = jwt.verify(token, JWT_SECRET);
         
-        // 3. Gán thông tin user đã xác thực vào req.user
+        // Gán thông tin user đã xác thực vào req.user
         req.user = decoded; 
         
         return true; // Cho phép request tiếp tục
@@ -53,10 +56,6 @@ const isAdmin = async (req, res) => {
     return true; // Cho phép request tiếp tục
 };
 
-// ------------------------------------------------------------------
-// ⭐ BỔ SUNG: isAuthor
-// ------------------------------------------------------------------
-
 /**
  * Middleware để kiểm tra xem người dùng đã xác thực có vai trò 'author' hoặc 'admin' (vai trò cao hơn) hay không.
  * Phải được gọi SAU verifyToken.
@@ -70,10 +69,6 @@ const isAuthor = async (req, res) => {
     }
     return true;
 };
-
-// ------------------------------------------------------------------
-// ⭐ BỔ SUNG: isReader (Khắc phục lỗi TypeError)
-// ------------------------------------------------------------------
 
 /**
  * Middleware để kiểm tra xem người dùng đã xác thực có ít nhất vai trò 'reader' hay không.
@@ -96,6 +91,6 @@ const isReader = async (req, res) => {
 module.exports = { 
     verifyToken, 
     isAdmin,
-    isAuthor, // Export hàm mới
-    isReader  // Export hàm mới (Khắc phục lỗi TypeError)
+    isAuthor, 
+    isReader  
 };

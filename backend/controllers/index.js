@@ -1,15 +1,14 @@
 module.exports = {
-    // Admin Controllers
     adminArticleController: require('./adminArticleController'),
     adminCategoryController: require('./adminCategoryController'),
-    adminUserController: require('./adminUserController'), // Dành cho Admin
+    adminUserController: require('./adminUserController'), 
     adminCommentController: require('./adminCommentController'),
 
     articleController: require('./articleController'),
     categoryController: require('./categoryController'),
     commentController: require('./commentController'),
     authController: require('./authController'),
-    subscriptionController: require('./subscriptionController'),
     
-    userController: require('./userController')  
+    userController: require('./userController'),
+    authorRequestController: require("./authorRequestController"),
 };

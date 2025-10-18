@@ -3,11 +3,11 @@ const {
   adminCategoryController,
   adminUserController,
   adminCommentController,
+  authorRequestController,
 } = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const { verifyToken, isAdmin } = require("../middlewares/authMiddleware");
 
-// ===== Generic handler =====
 const handleRoute = async (
   req,
   res,
@@ -32,27 +32,32 @@ const handleAdminRoutes = async (req, res) => {
   const method = req.method;
 
   try {
-    // ---- Authentication & Authorization ----
+    // Authentication & Authorization
     if (!(await verifyToken(req, res))) return true;
     if (!(await isAdmin(req, res))) return true;
 
-    // ---- USERS ----
+    // USERS
+    // Lấy danh sách tất cả người dùng
     if (method === "GET" && path === "/admin/users")
       return await handleRoute(req, res, adminUserController, "getAll");
 
+    // Xóa người dùng theo ID
     const userIdMatch = path.match(/^\/admin\/users\/(\d+)$/);
     if (method === "DELETE" && userIdMatch) {
       const id = userIdMatch[1];
       return await handleRoute(req, res, adminUserController, "delete", { id });
     }
 
-    // ---- CATEGORIES ----
+    // CATEGORIES
+    // Lấy danh sách tất cả danh mục
     if (method === "GET" && path === "/admin/categories")
       return await handleRoute(req, res, adminCategoryController, "getAll");
 
+    // Tạo danh mục mới
     if (method === "POST" && path === "/admin/categories")
       return await handleRoute(req, res, adminCategoryController, "create");
 
+    // Cập nhật danh mục theo ID
     const categoryIdMatch = path.match(/^\/admin\/categories\/(\d+)$/);
     if (categoryIdMatch && method === "PUT") {
       const id = categoryIdMatch[1];
@@ -61,6 +66,7 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
+    // Xóa danh mục theo ID
     if (categoryIdMatch && method === "DELETE") {
       const id = categoryIdMatch[1];
       return await handleRoute(req, res, adminCategoryController, "delete", {
@@ -68,15 +74,16 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
-    // ---- ARTICLES ----
+    // ARTICLES
+    // Tạo bài viết mới
     if (method === "POST" && path === "/admin/articles") {
-      // ⭐ BỔ SUNG: Lấy ID từ token và gán cho body
       if (req.user && req.user.id) {
         req.body.author_id = req.user.id;
       }
       return await handleRoute(req, res, adminArticleController, "create");
     }
 
+    // Cập nhật bài viết theo ID
     const articleIdMatch = path.match(/^\/admin\/articles\/(\d+)$/);
     if (articleIdMatch && method === "PUT") {
       const id = articleIdMatch[1];
@@ -85,6 +92,7 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
+    // Xóa bài viết theo ID
     if (articleIdMatch && method === "DELETE") {
       const id = articleIdMatch[1];
       return await handleRoute(req, res, adminArticleController, "delete", {
@@ -92,7 +100,8 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
-    // ---- COMMENTS ----
+    // COMMENTS
+    // Duyệt bình luận
     const approveMatch = path.match(/^\/admin\/comments\/(\d+)\/approve$/);
     if (approveMatch && method === "PUT") {
       const id = approveMatch[1];
@@ -101,6 +110,7 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
+    // Từ chối bình luận
     const rejectMatch = path.match(/^\/admin\/comments\/(\d+)\/reject$/);
     if (rejectMatch && method === "PUT") {
       const id = rejectMatch[1];
@@ -109,7 +119,24 @@ const handleAdminRoutes = async (req, res) => {
       });
     }
 
-    return false; // Không match route
+    // Lấy danh sách tất cả yêu cầu
+    if (method === "GET" && path === "/admin/author-requests")
+      return await handleRoute(req, res, authorRequestController, "listAll");
+
+    // Cập nhật trạng thái (duyệt / từ chối)
+    const authorReqMatch = path.match(/^\/admin\/author-requests\/(\d+)$/);
+    if (authorReqMatch && method === "PUT") {
+      const id = authorReqMatch[1];
+      return await handleRoute(
+        req,
+        res,
+        authorRequestController,
+        "updateStatus",
+        { id }
+      );
+    }
+
+    return false;
   } catch (err) {
     console.error("Lỗi định tuyến admin:", err);
     sendResponse(res, 500, { error: "Internal Server Error" });

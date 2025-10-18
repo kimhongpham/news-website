@@ -10,7 +10,6 @@ const seedDatabase = async () => {
 
     // Clear old data
     await db.query("SET FOREIGN_KEY_CHECKS = 0");
-    await db.query("TRUNCATE TABLE subscriptions");
     await db.query("TRUNCATE TABLE article_categories");
     await db.query("TRUNCATE TABLE comments");
     await db.query("TRUNCATE TABLE articles");
@@ -211,14 +210,6 @@ const seedDatabase = async () => {
     (10, 1, 'Quy mô Gigawatt cho data center AI là một bước đi điên rồ nhưng cần thiết của Meta.', 'approved');`
     );
     console.log("10 comments created and linked.");
-
-    // 6. Insert subscriptions
-    await db.query(
-      `INSERT INTO subscriptions (email) VALUES
-            ('ai_lover1@example.com'),
-            ('ai_enthusiast2@example.com');`
-    );
-    console.log("2 subscriptions created.");
 
     console.log(
       "Hoàn thành tạo dữ liệu thực tế AI (5 bài viết) với cấu trúc category mới."

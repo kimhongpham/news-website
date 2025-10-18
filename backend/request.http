@@ -1,8 +1,8 @@
 @host = http://localhost:3000
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDE2MDMzMCwiZXhwIjoxNzYwMjQ2NzMwfQ.McOQcB6-syeHocOE0QffEo8b1jdS2sS09X7oqJVcUfM
-@readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoicmVhZGVyMSIsImlhdCI6MTc2MDE2MTAyMCwiZXhwIjoxNzYwMjQ3NDIwfQ.jA4P01i5fJdO9Pc3YETo-8pVSJJADw9rJD1Zi7dWI_k
-@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDE2MTkwMiwiZXhwIjoxNzYwMjQ4MzAyfQ.88jBaADyPb8rJJwYMvJhN2TmN7TZBEesk2RTbsQuE8s
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDE2MDk5OSwiZXhwIjoxNzYwMjQ3Mzk5fQ.6avK4a6gFHbxPrTrRbUxq8sZfu1xDItl5SJyQlk93Ng
+@readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Niwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoia2ltaG9uZ3BoYW0iLCJpYXQiOjE3NjA3Njk2NDgsImV4cCI6MTc2MDg1NjA0OH0.-E5-XCVR97tgy6Cj_-3W7ZU18_nqK7yDRIzeXcWh05Q
+@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDc3MDYzNSwiZXhwIjoxNzYwODU3MDM1fQ.P34yShArKnCqQyp6IXC0s__dPo9-Jo08nD4sl2r8G_Q
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDc2MDU2NSwiZXhwIjoxNzYwODQ2OTY1fQ.GiRcJ6rcIh84-5CRGnSa85054Fw5UJ54Q7_FP4jo_Rc
 @articleId = 1
 @categoryId = 1
 @commentId = 1
@@ -28,12 +28,11 @@ POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-    "username": "author1",
-    "password": "password123"
+  "username": "author1",
+  "password": "password123"
 }
 
 # 3. AUTH - Google Login (Chuyển hướng)
-# Bạn cần mở trình duyệt và truy cập URL này:
 # GET {{host}}/auth/google
 
 ### 4. ARTICLES - Lấy tất cả bài viết
@@ -92,8 +91,8 @@ Content-Type: application/json
 Authorization: Bearer {{readerToken}}
 
 {
-    "articleId": 1,
-    "content": "Đây là một bình luận từ một Reader."
+  "articleId": 1,
+  "content": "Đây là một bình luận từ một Reader."
 }
 
 ### 16. READER - Xem hồ sơ
@@ -106,8 +105,7 @@ Content-Type: application/json
 Authorization: Bearer {{readerToken}}
 
 {
-    "username": "newreadername"
-    // Thêm các trường khác cần cập nhật
+  "password": "newreadername"
 }
 
 # =======================================================
@@ -116,19 +114,17 @@ Authorization: Bearer {{readerToken}}
 # =======================================================
 
 ### 18. AUTHOR - Tạo bài viết mới
-### 18. AUTHOR - Tạo bài viết mới (ĐÃ CẬP NHẬT TRƯỜNG)
-### 18. AUTHOR - Tạo bài viết mới (ĐÃ CẬP NHẬT 7 TRƯỜNG BẮT BUỘC)
 POST {{host}}/author/articles
 Content-Type: application/json
 Authorization: Bearer {{authorToken}}
 
 {
-    "title": "Cách nhận Gemini Pro miễn phí 1 năm dành cho sinh viên Việt Nam",
-    "description": "Google chính thức triển khai ưu đãi đặc biệt dành cho sinh viên Việt Nam: Gemini Pro miễn phí 1 năm. Chương trình không yêu cầu fake VPN, chỉ cần xác minh bằng email sinh viên.",
-    "image_url": "https://devops.vn/uploads/images/2025/10/5266dff4-e235-44ec-9652-28b0e745cdcf.webp",
-    "content": "Google chính thức triển khai ưu đãi đặc biệt dành cho sinh viên Việt Nam: Gemini Pro miễn phí 1 năm. Điều đáng chú ý là chương trình này không yêu cầu fake VPN, không cần chỉnh sửa thông tin, chỉ cần xác minh bằng email sinh viên là bạn có thể sử dụng ngay. Nếu bạn đang là sinh viên hoặc thậm chí đã tốt nghiệp nhưng vẫn giữ tài khoản mail edu.vn, hãy nhanh chóng đăng ký để nhận ngay quyền lợi này.\n\nLưu ý quan trọng trước khi đăng ký:\n- Thời hạn chương trình: Bạn cần hoàn tất đăng ký trước ngày 9/12/2025.\n- Tránh bị trừ phí sau 1 năm: Hãy vào Google One và hủy gia hạn ngay sau khi đăng ký thành công.\n\nCác bước đăng ký Gemini Pro miễn phí 1 năm:\n1. Truy cập trang ưu đãi chính thức: https://one.google.com/u/0/ai-student?g1_landing_page=75\n2. Điền thông tin cá nhân và chọn Xác minh trạng thái sinh viên của tôi.\n3. Đăng nhập bằng email sinh viên (edu.vn).\n4. Thêm thông tin thanh toán (sẽ bị trừ một khoản nhỏ và hoàn lại).\n5. Hoàn tất và sử dụng Gemini Pro.\n\nƯu đãi bao gồm Miễn phí 12 tháng, không giới hạn chức năng AI nâng cao và 2TB dung lượng lưu trữ Google Drive.\n\nKết luận: Chương trình là cơ hội hiếm có để sinh viên Việt Nam trải nghiệm công nghệ AI tiên tiến của Google mà không mất phí. Hãy đăng ký ngay hôm nay.",
-    "categoryId": 2,
-    "status": "published"
+  "title": "Cách nhận Gemini Pro miễn phí 1 năm dành cho sinh viên Việt Nam",
+  "description": "Google chính thức triển khai ưu đãi đặc biệt dành cho sinh viên Việt Nam: Gemini Pro miễn phí 1 năm. Chương trình không yêu cầu fake VPN, chỉ cần xác minh bằng email sinh viên.",
+  "image_url": "http://localhost:3000/uploads/images/download.jpg",
+  "content": "Google chính thức triển khai ưu đãi đặc biệt dành cho sinh viên Việt Nam: Gemini Pro miễn phí 1 năm. Điều đáng chú ý là chương trình này không yêu cầu fake VPN, không cần chỉnh sửa thông tin, chỉ cần xác minh bằng email sinh viên là bạn có thể sử dụng ngay. Nếu bạn đang là sinh viên hoặc thậm chí đã tốt nghiệp nhưng vẫn giữ tài khoản mail edu.vn, hãy nhanh chóng đăng ký để nhận ngay quyền lợi này.\n\nLưu ý quan trọng trước khi đăng ký:\n- Thời hạn chương trình: Bạn cần hoàn tất đăng ký trước ngày 9/12/2025.\n- Tránh bị trừ phí sau 1 năm: Hãy vào Google One và hủy gia hạn ngay sau khi đăng ký thành công.\n\nCác bước đăng ký Gemini Pro miễn phí 1 năm:\n1. Truy cập trang ưu đãi chính thức: https://one.google.com/u/0/ai-student?g1_landing_page=75\n2. Điền thông tin cá nhân và chọn Xác minh trạng thái sinh viên của tôi.\n3. Đăng nhập bằng email sinh viên (edu.vn).\n4. Thêm thông tin thanh toán (sẽ bị trừ một khoản nhỏ và hoàn lại).\n5. Hoàn tất và sử dụng Gemini Pro.\n\nƯu đãi bao gồm Miễn phí 12 tháng, không giới hạn chức năng AI nâng cao và 2TB dung lượng lưu trữ Google Drive.\n\nKết luận: Chương trình là cơ hội hiếm có để sinh viên Việt Nam trải nghiệm công nghệ AI tiên tiến của Google mà không mất phí. Hãy đăng ký ngay hôm nay.",
+  "categoryId": 2,
+  "status": "published"
 }
 
 ### 19. AUTHOR - Cập nhật bài viết theo ID
@@ -167,8 +163,8 @@ Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
 {
-    "name": "Danh mục mới",
-    "slug": "danh-muc-moi"
+  "name": "Danh mục mới",
+  "slug": "danh-muc-moi"
 }
 
 ### 25. ADMIN - Quản lý CATEGORIES - Cập nhật danh mục theo ID
@@ -177,7 +173,7 @@ Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
 {
-    "name": "Danh mục đã cập nhật"
+  "name": "Danh mục đã cập nhật"
 }
 
 ### 26. ADMIN - Quản lý CATEGORIES - Xóa danh mục theo ID
@@ -190,12 +186,12 @@ Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
 {
-    "title": "Georgia Tech Ra Mắt Nexus Siêu Máy Tính AI Trị Giá 20 Triệu USD Với 400 Quadrillion Phép Tính Mỗi Giây",
-    "description": "Georgia Tech vừa công bố dự án Nexus, một siêu máy tính AI có khả năng xử lý hơn 400 quadrillion phép tính mỗi giây, được tài trợ 20 triệu USD từ NSF.",
-    "image_url": "https://devops.vn/uploads/images/2025/08/259b6f48-b5ca-4498-a815-91d6b0995259.webp",
-    "content": "Georgia Tech vừa công bố dự án Nexus là một siêu máy tính AI có khả năng xử lý hơn 400 quadrillion phép tính mỗi giây, tương đương mỗi người trên Trái Đất cùng lúc thực hiện 50 triệu phép tính. Dự án này được hỗ trợ bởi khoản tài trợ 20 triệu USD từ Quỹ Khoa học Quốc gia Hoa Kỳ (NSF), với mục tiêu dân chủ hóa quyền tiếp cận sức mạnh tính toán tiên tiến, giúp các nhà khoa học trên khắp nước Mỹ không chỉ ở các trung tâm công nghệ lớn có thể tận dụng.\n\nSức Mạnh & Ứng Dụng Thực Tiễn:\n- Nexus được thiết kế chuyên biệt để thúc đẩy đột phá trong nhiều lĩnh vực, bao gồm Y học, Năng lượng, Khí hậu và Robot.\n- Bên cạnh sức mạnh tính toán khổng lồ, Nexus còn sở hữu bộ nhớ và dung lượng lưu trữ cực lớn, đi kèm giao diện người dùng đơn giản.\n\nHạ Tầng Hợp Tác Toàn Quốc:\nNexus sẽ đặt tại Georgia Tech, phối hợp cùng Trung tâm Ứng dụng Siêu Máy Tính Quốc gia thuộc Đại học Illinois Urbana-Champaign. Hai đơn vị này sẽ xây dựng hạ tầng mạng tốc độ cao, tạo điều kiện cho nghiên cứu AI hợp tác trên toàn quốc.\n\nDự kiến Nexus sẽ chính thức hoạt động vào mùa xuân 2026. Theo các nhà lãnh đạo, Nexus sẽ xóa bỏ rào cản trong nghiên cứu AI, cung cấp công cụ tính toán quy mô lớn, an toàn và mạnh mẽ cho cộng đồng khoa học Mỹ.",
-    "categoryId": 3,
-    "status": "published"
+  "title": "Georgia Tech Ra Mắt Nexus Siêu Máy Tính AI Trị Giá 20 Triệu USD Với 400 Quadrillion Phép Tính Mỗi Giây",
+  "description": "Georgia Tech vừa công bố dự án Nexus, một siêu máy tính AI có khả năng xử lý hơn 400 quadrillion phép tính mỗi giây, được tài trợ 20 triệu USD từ NSF.",
+  "image_url": "https://devops.vn/uploads/images/2025/08/259b6f48-b5ca-4498-a815-91d6b0995259.webp",
+  "content": "Georgia Tech vừa công bố dự án Nexus là một siêu máy tính AI có khả năng xử lý hơn 400 quadrillion phép tính mỗi giây, tương đương mỗi người trên Trái Đất cùng lúc thực hiện 50 triệu phép tính. Dự án này được hỗ trợ bởi khoản tài trợ 20 triệu USD từ Quỹ Khoa học Quốc gia Hoa Kỳ (NSF), với mục tiêu dân chủ hóa quyền tiếp cận sức mạnh tính toán tiên tiến, giúp các nhà khoa học trên khắp nước Mỹ không chỉ ở các trung tâm công nghệ lớn có thể tận dụng.\n\nSức Mạnh & Ứng Dụng Thực Tiễn:\n- Nexus được thiết kế chuyên biệt để thúc đẩy đột phá trong nhiều lĩnh vực, bao gồm Y học, Năng lượng, Khí hậu và Robot.\n- Bên cạnh sức mạnh tính toán khổng lồ, Nexus còn sở hữu bộ nhớ và dung lượng lưu trữ cực lớn, đi kèm giao diện người dùng đơn giản.\n\nHạ Tầng Hợp Tác Toàn Quốc:\nNexus sẽ đặt tại Georgia Tech, phối hợp cùng Trung tâm Ứng dụng Siêu Máy Tính Quốc gia thuộc Đại học Illinois Urbana-Champaign. Hai đơn vị này sẽ xây dựng hạ tầng mạng tốc độ cao, tạo điều kiện cho nghiên cứu AI hợp tác trên toàn quốc.\n\nDự kiến Nexus sẽ chính thức hoạt động vào mùa xuân 2026. Theo các nhà lãnh đạo, Nexus sẽ xóa bỏ rào cản trong nghiên cứu AI, cung cấp công cụ tính toán quy mô lớn, an toàn và mạnh mẽ cho cộng đồng khoa học Mỹ.",
+  "categoryId": 3,
+  "status": "published"
 }
 
 ### 28. ADMIN - Quản lý ARTICLES - Cập nhật bài viết theo ID
@@ -204,7 +200,7 @@ Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
 {
-    "title": "Tiêu đề Admin đã cập nhật"
+  "title": "Tiêu đề Admin đã cập nhật"
 }
 
 ### 29. ADMIN - Quản lý ARTICLES - Xóa bài viết theo ID
@@ -218,3 +214,51 @@ Authorization: Bearer {{adminToken}}
 ### 31. ADMIN - Quản lý COMMENTS - Từ chối bình luận theo ID
 PUT {{host}}/admin/comments/{{commentId}}/reject
 Authorization: Bearer {{adminToken}}
+
+# =======================================================
+# ✉️ AUTHOR REQUEST ROUTES
+# =======================================================
+
+### 32. READER - Gửi yêu cầu trở thành TÁC GIẢ
+POST {{host}}/reader/author-requests
+Authorization: Bearer {{readerToken}}
+Content-Type: application/json
+
+{
+  "reason": "Tôi muốn chia sẻ kiến thức công nghệ, đặc biệt là về Java và AI."
+}
+
+### 33. ADMIN - Xem tất cả yêu cầu trở thành tác giả
+GET {{host}}/admin/author-requests
+Authorization: Bearer {{adminToken}}
+
+
+### 34. ADMIN - Duyệt hoặc từ chối yêu cầu
+PUT {{host}}/admin/author-requests/3
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "status": "approved"
+}
+### READER - Lấy danh sách category đang follow
+GET {{host}}/reader/followed-categories
+Authorization: Bearer {{readerToken}}
+
+### READER - Follow category
+POST {{host}}/reader/follow-category
+Content-Type: application/json
+Authorization: Bearer {{readerToken}}
+
+{
+    "categoryId": 1
+}
+
+### READER - Unfollow category
+POST {{host}}/reader/unfollow-category
+Content-Type: application/json
+Authorization: Bearer {{readerToken}}
+
+{
+    "categoryId": 1
+}

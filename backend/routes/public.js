@@ -3,16 +3,13 @@ const {
   authController,
   categoryController,
   commentController,
-  subscriptionController,
 } = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const passport = require("passport");
 const { verifyToken } = require("../middlewares/authMiddleware");
 
-// Đảm bảo cấu hình Google OAuth2 được load
 require("../config/passport");
 
-// ===== Generic handler =====
 const handleRoute = async (
   req,
   res,
@@ -31,7 +28,6 @@ const handleRoute = async (
   }
 };
 
-// ===== Public Routes =====
 const handlePublicRoutes = async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
   const path = parsedUrl.pathname;
@@ -40,29 +36,27 @@ const handlePublicRoutes = async (req, res) => {
   req.query = Object.fromEntries(parsedUrl.searchParams.entries());
 
   try {
-    // ---- AUTH ----
+    // AUTH
     if (method === "POST" && path === "/auth/register")
       return await handleRoute(req, res, authController, "register");
 
     if (method === "POST" && path === "/auth/login")
       return await handleRoute(req, res, authController, "login");
 
-    // ---- GOOGLE AUTH ----
+    // GOOGLE AUTH
     if (method === "GET" && path === "/auth/google") {
-      // Redirect sang Google để đăng nhập
       return new Promise((resolve) => {
         authController.googleLogin(req, res, () => resolve(true));
       });
     }
 
     if (method === "GET" && path === "/auth/google/callback") {
-      // Google callback (sau khi user xác thực)
       return new Promise((resolve) => {
         authController.googleCallback(req, res, () => resolve(true));
       });
     }
 
-    // ---- ARTICLES ----
+    // ARTICLES
     if (method === "GET" && path === "/articles")
       return await handleRoute(req, res, articleController, "getAll");
 
@@ -78,14 +72,14 @@ const handlePublicRoutes = async (req, res) => {
     if (method === "GET" && path === "/articles/random")
       return await handleRoute(req, res, articleController, "getRandom");
 
-    // /articles/:id
+    // Lấy chi tiết bài viết
     const articleDetailsMatch = path.match(/^\/articles\/(\d+)$/);
     if (method === "GET" && articleDetailsMatch) {
       const id = articleDetailsMatch[1];
       return await handleRoute(req, res, articleController, "getById", { id });
     }
 
-    // /articles/category/:id
+    // Lấy bài viết theo category
     const categoryMatch = path.match(/^\/articles\/category\/(\d+)$/);
     if (method === "GET" && categoryMatch) {
       const categoryId = categoryMatch[1];
@@ -94,7 +88,17 @@ const handlePublicRoutes = async (req, res) => {
       });
     }
 
-    // ---- COMMENTS ----
+    // Lấy bài viết theo author
+    const authorArticlesMatch = path.match(/^\/author\/(\d+)\/articles$/);
+    if (method === "GET" && authorArticlesMatch) {
+      const authorId = authorArticlesMatch[1];
+      req.params.authorId = authorId;
+      req.query.status = "published";
+      return await handleRoute(req, res, articleController, "getByAuthor", { authorId });
+    }
+
+    // COMMENTS
+    // Lấy bình luận đã duyệt của bài viết
     const articleCommentsMatch = path.match(/^\/articles\/(\d+)\/comments$/);
     if (method === "GET" && articleCommentsMatch) {
       const articleId = articleCommentsMatch[1];
@@ -113,11 +117,11 @@ const handlePublicRoutes = async (req, res) => {
       return await handleRoute(req, res, commentController, "create");
     }
 
-    // ---- CATEGORIES ----
+    // CATEGORIES
     if (method === "GET" && path === "/categories")
       return await handleRoute(req, res, categoryController, "getAll");
 
-    // ---- SUBSCRIPTIONS ----
+    // SUBSCRIPTIONS
     if (method === "POST" && path === "/subscribe")
       return await handleRoute(req, res, subscriptionController, "subscribe");
 

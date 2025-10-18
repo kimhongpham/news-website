@@ -5,15 +5,14 @@ const path = require("path");
 const db = require("./utils/db");
 require("dotenv").config();
 
-// ===== Import route handlers =====
 const handlePublicRoutes = require("./routes/public");
 const handleReaderRoutes = require("./routes/reader");
 const handleAuthorRoutes = require("./routes/author");
 const handleAdminRoutes = require("./routes/admin");
 
-// ===== Constants =====
 const PORT = process.env.PORT || 3000;
 const FRONTEND_DIR = path.join(__dirname, "../frontend");
+const UPLOAD_DIR = path.join(__dirname, "uploads");
 const INDEX_FILE = path.join(FRONTEND_DIR, "index.html");
 
 const mimeTypes = {
@@ -28,7 +27,7 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
 };
 
-// ===== Helper: Gửi lỗi server =====
+// Gửi lỗi server
 const sendServerError = (res, err) => {
   if (res.headersSent) return;
   console.error("Lỗi xử lý request:", err);
@@ -36,10 +35,27 @@ const sendServerError = (res, err) => {
   res.end(JSON.stringify({ error: "Lỗi server" }));
 };
 
-// ===== Serve file tĩnh + fallback SPA =====
+// Serve file tĩnh + fallback SPA
 const serveStaticFile = (req, res, pathname) => {
   if (res.headersSent) return;
 
+  // Serve ảnh từ thư mục /uploads
+  if (pathname.startsWith("/uploads/")) {
+    const filePath = path.join(UPLOAD_DIR, pathname.replace("/uploads/", ""));
+    fs.stat(filePath, (err, stats) => {
+      if (err || !stats.isFile()) {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        return res.end("Ảnh không tồn tại");
+      }
+
+      const ext = path.extname(filePath);
+      res.writeHead(200, { "Content-Type": mimeTypes[ext] || "application/octet-stream" });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    return;
+  }
+
+  // Serve frontend
   const filePath = path.join(
     FRONTEND_DIR,
     pathname === "/" ? "index.html" : pathname
@@ -50,8 +66,6 @@ const serveStaticFile = (req, res, pathname) => {
 
     if (err || !stats || !stats.isFile()) {
       fs.stat(INDEX_FILE, (err2, stats2) => {
-        if (res.headersSent) return;
-
         if (!err2 && stats2 && stats2.isFile()) {
           res.writeHead(200, { "Content-Type": "text/html" });
           fs.createReadStream(INDEX_FILE).pipe(res);
@@ -69,14 +83,11 @@ const serveStaticFile = (req, res, pathname) => {
   });
 };
 
-// ===== Tạo server =====
+// Tạo server
 const server = http.createServer(async (req, res) => {
   // CORS headers
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, DELETE, OPTIONS"
-  );
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") {
@@ -101,28 +112,28 @@ const server = http.createServer(async (req, res) => {
     const pathname = parsedUrl.pathname;
 
     try {
-      // ==== 1️⃣ Public routes ====
+      // Public routes
       if (await handlePublicRoutes(req, res)) return;
 
-      // ==== 2️⃣ Reader routes ====
+      // Reader routes
       if (pathname.startsWith("/reader")) {
         const handled = await handleReaderRoutes(req, res);
         if (handled) return;
       }
 
-      // ==== 3️⃣ Author routes ====
+      // Author routes
       if (pathname.startsWith("/author")) {
         const handled = await handleAuthorRoutes(req, res);
         if (handled) return;
       }
 
-      // ==== 4️⃣ Admin routes ====
+      // Admin routes
       if (pathname.startsWith("/admin")) {
         const handled = await handleAdminRoutes(req, res);
         if (handled) return;
       }
 
-      // ==== Không tìm thấy route API ====
+      // Không tìm thấy route API
       if (
         pathname.startsWith("/api") ||
         pathname.startsWith("/admin") ||
@@ -134,7 +145,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      // ==== Serve frontend ====
+      // Serve file tĩnh
       serveStaticFile(req, res, pathname);
     } catch (err) {
       sendServerError(res, err);
@@ -142,14 +153,14 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-// ===== Khởi động server =====
+// Khởi động server
 server.listen(PORT, async () => {
-  console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
+  console.log(`Server đang chạy tại http://localhost:${PORT}`);
   try {
     await db.init();
-    console.log("✅ Database kết nối thành công");
+    console.log("Database kết nối thành công");
   } catch (err) {
-    console.error("❌ Lỗi kết nối database:", err);
+    console.error("Lỗi kết nối database:", err);
     process.exit(1);
   }
 });

@@ -5,10 +5,12 @@ class BaseModel {
         this.id = id;
     }
 
+    // Phương thức lưu bản ghi (thêm mới hoặc cập nhật)
     async save() {
         throw new Error("Phải override phương thức save trong class con");
     }
 
+    // Phương thức xóa bản ghi
     async delete() {
         if (!this.id) throw new Error("ID không tồn tại.");
         const tableName = this.constructor.tableName;
@@ -17,6 +19,7 @@ class BaseModel {
         return result.affectedRows > 0;
     }
 
+    // Phương thức tìm bản ghi theo ID
     static async findById(id) {
         const tableName = this.tableName;
         const [rows] = await db.query(`SELECT * FROM ${tableName} WHERE id=?`, [id]);
@@ -24,6 +27,7 @@ class BaseModel {
         return new this(rows[0]);
     }
 
+    // Phương thức tìm tất cả bản ghi
     static async findAll() {
         const tableName = this.tableName;
         const [rows] = await db.query(`SELECT * FROM ${tableName} ORDER BY id ASC`);

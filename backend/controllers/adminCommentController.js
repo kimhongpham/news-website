@@ -4,7 +4,6 @@ const ControllerBase = require('./ControllerBase');
 
 class AdminCommentController extends ControllerBase {
   async getAll(req, res) {
-      // Polymorphic: adminCommentController.getAll = getPendingComments
       try {
           const comments = await Comment.getPendingComments();
           this.sendResponse(res, 200, { data: comments });
@@ -33,7 +32,6 @@ class AdminCommentController extends ControllerBase {
       } catch (err) { this.handleError(res, err); }
   }
 
-  // Polymorphic: ánh xạ method cũ
   delete = this.reject;
 }
 

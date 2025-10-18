@@ -47,7 +47,7 @@ class Comment extends BaseModel {
         return this;
     }
 
-    // Các phương thức tĩnh đặc thù cho Comment
+    // Lấy comment đã duyệt theo bài viết
     static async findApprovedByArticle(articleId) {
         const [rows] = await db.query(
             `SELECT * FROM comments WHERE article_id=? AND status='approved' ORDER BY created_at DESC`,
@@ -56,6 +56,7 @@ class Comment extends BaseModel {
         return rows;
     }
 
+    // Lấy comment chờ duyệt (Admin)
     static async getPendingComments() {
         const [rows] = await db.query(
             `SELECT * FROM comments WHERE status='pending' ORDER BY created_at ASC`
