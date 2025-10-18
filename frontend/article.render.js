@@ -64,11 +64,25 @@ const getArticle = id => fetchJson(`${API_BASE}/articles/${id}`).then(r => r.dat
 const getCats = () => fetchJson(`${API_BASE}/categories`).then(r => Array.isArray(r) ? r : (r.data || []));
 const getRelated = id => fetchJson(`${API_BASE}/articles/category/${id}`).then(r => Array.isArray(r) ? r : (r.data || []));
 const getComments = id => fetchJson(`${API_BASE}/articles/${id}/comments`).then(r => Array.isArray(r) ? r : (r.data || []));
-const postComment = (articleId, content) => fetchJson(`${API_BASE}/comments`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, articleId })
-});
+async function postComment(articleId, content) {
+    const token = localStorage.getItem("token");
+    const res = await fetch(`${API_BASE}/comments`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ articleId, content })
+    });
+
+    if (!res.ok) {
+        const errorText = await res.text();
+        console.error("Comment API error:", res.status, errorText);
+        throw new Error("Comment API failed");
+    }
+
+    return res.json();
+}
 
 /* -------------------- Logic chính -------------------- */
 function getArticleId() {
@@ -99,10 +113,28 @@ function initCommentEvents() {
     const input = q("commentContent");
     const form = q("commentForm");
 
-    btnComment?.addEventListener("click", () => form.style.display = "block");
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+    // Nếu chưa đăng nhập thì ẩn form và yêu cầu đăng nhập
+    if (!token || !user.id) {
+        if (btnComment) {
+            btnComment.addEventListener("click", () => {
+                alert("Vui lòng đăng nhập để bình luận bài viết này!");
+                window.location.href = "formlogin.html";
+            });
+        }
+        if (form) form.style.display = "none";
+        return; // Dừng hoàn toàn các sự kiện bình luận
+    }
+
+    // --- Người đã đăng nhập ---
+    btnComment?.addEventListener("click", () => {
+        if (form) form.style.display = "block";
+    });
 
     btnCancel?.addEventListener("click", () => {
-        form.style.display = "none";
+        if (form) form.style.display = "none";
         if (input) input.value = "";
     });
 
@@ -113,23 +145,26 @@ function initCommentEvents() {
 
         try {
             const r = await postComment(getArticleId(), input.value.trim());
-            
+
             // Hiển thị thông báo từ backend (approved hoặc pending)
             alert(r.message || "Đã gửi bình luận!");
 
             // Reset form
-            form.style.display = "none";
-            input.value = "";
+            if (form) form.style.display = "none";
+            if (input) input.value = "";
 
-            // Chỉ load lại nếu comment đã được duyệt
-            if (r.data && r.data.status === "approved") {
-                renderComments(await getComments(getArticleId()));
+            // Nếu comment được duyệt, render lại
+            if (r.data && r.data.status === "thành công") {
+                const comments = await getComments(getArticleId());
+                renderComments(comments);
             }
-        } catch {
-            alert("Gửi bình luận lỗi.");
+        } catch (err) {
+            console.error(err);
+            alert("Gửi bình luận lỗi. Vui lòng thử lại.");
         }
     });
 }
+
 
 /* -------------------- Khởi tạo -------------------- */
 document.addEventListener("DOMContentLoaded", () => {

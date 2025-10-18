@@ -19,7 +19,9 @@
   --light-text: #fff;
   --gray-text: #666;
 }
-
+.logo { font-size: 24px; font-weight: bold; }
+.logo .the { color:#ffffff; }
+.logo .grid { color: #ff4500; }
 body {
   background: var(--dark-bg);
   color: var(--light-text);
@@ -226,9 +228,9 @@ a:hover { color: var(--light-text); }
     	<div class="container-fluid py-2 px-3">
         <div class="d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3">
             <!-- Logo -->
-            <a class="header-logo" href="index.html">
-                <span>.</span>TheGRID
-            </a>
+          <a class="logo navbar-brand d-flex align-items-center" href="index.html">
+        		<span class="the">.</span><span class="grid">TheGRID</span>
+   			 </a>
             <!--  Categories động -->
             <nav id="categoriesList" class="d-flex gap-4 flex-wrap justify-content-center"></nav>
             <!-- Nút search + login -->
