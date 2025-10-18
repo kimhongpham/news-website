@@ -33,17 +33,19 @@ class Database {
     try {
       await connection.query(`USE \`${this.dbName}\`;`);
       const schema = `
-      -- Bảng users
+      -- Bảng users (hỗ trợ cả local & Google)
 CREATE TABLE IF NOT EXISTS users (
   id INT PRIMARY KEY AUTO_INCREMENT,
   username VARCHAR(50) UNIQUE NOT NULL,
   email VARCHAR(100) UNIQUE NOT NULL,
-  password VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NULL,
   full_name VARCHAR(100),
   role ENUM('reader', 'author', 'admin') DEFAULT 'reader',
-  followed_categories JSON,
+  provider ENUM('local', 'google') DEFAULT 'local',
+  followed_categories JSON DEFAULT (JSON_ARRAY()),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
 
 -- Bảng categories
 CREATE TABLE IF NOT EXISTS categories (

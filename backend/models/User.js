@@ -50,8 +50,7 @@ class User extends BaseModel {
     if (!validateUsername(this.username))
       throw new Error("Tên đăng nhập không hợp lệ (3-20 ký tự, chỉ chữ/số/_).");
 
-    if (!validateEmail(this.email))
-      throw new Error("Email không hợp lệ.");
+    if (!validateEmail(this.email)) throw new Error("Email không hợp lệ.");
 
     if (this.rawPassword && !validatePassword(this.rawPassword))
       throw new Error("Mật khẩu không hợp lệ (ít nhất 6 ký tự).");
@@ -80,9 +79,7 @@ class User extends BaseModel {
 
     // Chuẩn bị dữ liệu category
     const followedCategoriesStr = JSON.stringify(
-      Array.isArray(this.followedCategories)
-        ? this.followedCategories
-        : []
+      Array.isArray(this.followedCategories) ? this.followedCategories : []
     );
 
     // Cập nhật hoặc thêm mới
@@ -93,12 +90,12 @@ class User extends BaseModel {
         WHERE id = ?
       `;
       await db.query(sql, [
-        this.username,
-        this.email,
-        this.password,
-        this.fullName,
-        this.role,
-        followedCategoriesStr,
+        this.username ?? null,
+        this.email ?? null,
+        this.password ?? null,
+        this.fullName ?? null,
+        this.role ?? null,
+        followedCategoriesStr ?? "[]",
         this.id,
       ]);
     } else {
@@ -107,12 +104,12 @@ class User extends BaseModel {
         VALUES (?, ?, ?, ?, ?, NOW(), ?)
       `;
       const [result] = await db.query(sql, [
-        this.username,
-        this.email,
-        this.password,
-        this.fullName,
-        this.role,
-        followedCategoriesStr,
+        this.username ?? null,
+        this.email ?? null,
+        this.password ?? null,
+        this.fullName ?? null,
+        this.role ?? null,
+        followedCategoriesStr ?? "[]",
       ]);
       this.id = result.insertId;
     }
@@ -134,13 +131,17 @@ class User extends BaseModel {
   }
 
   static async findByUsername(username) {
-    const [rows] = await db.query(`SELECT * FROM users WHERE username = ?`, [username]);
+    const [rows] = await db.query(`SELECT * FROM users WHERE username = ?`, [
+      username,
+    ]);
     if (rows.length === 0) return null;
     return new User(rows[0]);
   }
 
   static async findByEmail(email) {
-    const [rows] = await db.query(`SELECT * FROM users WHERE email = ?`, [email]);
+    const [rows] = await db.query(`SELECT * FROM users WHERE email = ?`, [
+      email,
+    ]);
     if (rows.length === 0) return null;
     return new User(rows[0]);
   }

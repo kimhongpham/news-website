@@ -84,11 +84,15 @@ class AuthController extends ControllerBase {
 
       const user = await User.findByUsername(username);
       if (!user)
-        return this.sendResponse(res, 401, { error: "Thông tin xác thực sai." });
+        return this.sendResponse(res, 401, {
+          error: "Thông tin xác thực sai.",
+        });
 
       const match = await user.comparePassword(password);
       if (!match)
-        return this.sendResponse(res, 401, { error: "Thông tin xác thực sai." });
+        return this.sendResponse(res, 401, {
+          error: "Thông tin xác thực sai.",
+        });
 
       const token = this._generateToken(user);
 
@@ -122,17 +126,22 @@ class AuthController extends ControllerBase {
     passport.authenticate("google", { session: false }, (err, user, info) => {
       if (err) {
         console.error("Google Auth Error:", err);
-        const errorMessage = err.message || "Xác thực Google không thành công";
+        const errorMessage = encodeURIComponent(
+          err.message || "Xác thực Google không thành công"
+        );
         return this._redirectToFrontend(
           res,
-          `/formlogin.html?token=${token}&user=${encodedUser}`
+          `/formlogin.html?error=${errorMessage}`
         );
       }
 
       if (!user) {
+        const errorMessage = encodeURIComponent(
+          "Không tìm thấy người dùng Google."
+        );
         return this._redirectToFrontend(
           res,
-          `/formlogin.html?token=${token}&user=${encodedUser}`
+          `/formlogin.html?error=${errorMessage}`
         );
       }
 

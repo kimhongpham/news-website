@@ -1,8 +1,8 @@
 @host = http://localhost:3000
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDE2MDMzMCwiZXhwIjoxNzYwMjQ2NzMwfQ.McOQcB6-syeHocOE0QffEo8b1jdS2sS09X7oqJVcUfM
-@readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Niwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoia2ltaG9uZ3BoYW0iLCJpYXQiOjE3NjA3Njk2NDgsImV4cCI6MTc2MDg1NjA0OH0.-E5-XCVR97tgy6Cj_-3W7ZU18_nqK7yDRIzeXcWh05Q
-@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDc3MDYzNSwiZXhwIjoxNzYwODU3MDM1fQ.P34yShArKnCqQyp6IXC0s__dPo9-Jo08nD4sl2r8G_Q
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDc2MDU2NSwiZXhwIjoxNzYwODQ2OTY1fQ.GiRcJ6rcIh84-5CRGnSa85054Fw5UJ54Q7_FP4jo_Rc
+@readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoicmVhZGVyMSIsImlhdCI6MTc2MDc5OTU0OSwiZXhwIjoxNzYwODg1OTQ5fQ.x9u1Jdz8K20lDRrNE2WNcnNLmJnxlG_38p3OuvaauQk
+@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDgwMjU1NiwiZXhwIjoxNzYwODg4OTU2fQ.M9N8vMTfiBHBftRlKhuOClnAl_ftYEmuV2567OEKs0Y
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDc5OTU5MiwiZXhwIjoxNzYwODg1OTkyfQ._DAghMPsNSpnS9Dnll4MaQThIEfp1tA9zhdb2ZmmURk
 @articleId = 6
 @categoryId = 1
 @commentId = 1
@@ -234,7 +234,7 @@ Authorization: Bearer {{adminToken}}
 
 
 ### 34. ADMIN - Duyệt hoặc từ chối yêu cầu
-PUT {{host}}/admin/author-requests/3
+PUT {{host}}/admin/author-requests/1
 Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 

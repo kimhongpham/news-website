@@ -25,10 +25,15 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
               : null;
           const full_name =
             profile.displayName ||
-            `${profile.name?.givenName || ""} ${profile.name?.familyName || ""}`.trim();
+            `${profile.name?.givenName || ""} ${
+              profile.name?.familyName || ""
+            }`.trim();
 
           if (!email) {
-            return done(new Error("Thông tin email trong Google profile bị thiếu"), null);
+            return done(
+              new Error("Thông tin email trong Google profile bị thiếu"),
+              null
+            );
           }
 
           // Tìm user theo email
@@ -43,7 +48,9 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
           let baseUsername = email.substring(0, email.indexOf("@"));
 
           // Làm sạch username: chỉ giữ chữ, số, gạch dưới
-          baseUsername = baseUsername.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase();
+          baseUsername = baseUsername
+            .replace(/[^a-zA-Z0-9_]/g, "")
+            .toLowerCase();
 
           // Nếu quá ngắn, thêm tiền tố
           if (baseUsername.length < 3) {
@@ -54,7 +61,10 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
           let username = baseUsername;
           let count = 1;
           while (await User.findByUsername(username)) {
-            const trimmed = baseUsername.substring(0, 15 - String(count).length);
+            const trimmed = baseUsername.substring(
+              0,
+              15 - String(count).length
+            );
             username = `${trimmed}${count++}`;
           }
 
@@ -64,6 +74,8 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && GOOGLE_CALLBACK_URL) {
             email,
             full_name,
             role: "reader",
+            password: null, 
+            provider: "google", 
           });
 
           await newUser.save();

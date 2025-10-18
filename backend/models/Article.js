@@ -76,6 +76,13 @@ class Article extends BaseModel {
     return this;
   }
 
+  // Tạo bài viết mới
+  static async create(data) {
+    const article = new Article(data);
+    await article.save(data.sub_categories || []);
+    return article;
+  }
+  
   // Lấy bài viết mới nhất
   static async getLatest() {
     const [rows] = await db.query(`

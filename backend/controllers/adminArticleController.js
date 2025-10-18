@@ -13,8 +13,7 @@ class AdminArticleController extends ControllerBase {
 
     async create(req, res) {
         try {
-            const article = new Article(req.body);
-            await article.save();
+            const article = await Article.create(req.body);
             this.sendResponse(res, 201, { message: 'Bài viết đã được tạo.', data: article });
         } catch (err) {
             this.handleError(res, err);
