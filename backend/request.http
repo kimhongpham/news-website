@@ -3,7 +3,7 @@
 @readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Niwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoia2ltaG9uZ3BoYW0iLCJpYXQiOjE3NjA3Njk2NDgsImV4cCI6MTc2MDg1NjA0OH0.-E5-XCVR97tgy6Cj_-3W7ZU18_nqK7yDRIzeXcWh05Q
 @authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDc3MDYzNSwiZXhwIjoxNzYwODU3MDM1fQ.P34yShArKnCqQyp6IXC0s__dPo9-Jo08nD4sl2r8G_Q
 @adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDc2MDU2NSwiZXhwIjoxNzYwODQ2OTY1fQ.GiRcJ6rcIh84-5CRGnSa85054Fw5UJ54Q7_FP4jo_Rc
-@articleId = 1
+@articleId = 6
 @categoryId = 1
 @commentId = 1
 @userId = 2
