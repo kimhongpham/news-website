@@ -16,18 +16,89 @@ function renderCategories(categories) {
 }
 
 /* -------------------- Render Category Info -------------------- */
-function renderCategoryInfo(category) {
-    const heroTitle = document.querySelector(".hero-title");
-    const followBtn = document.querySelector(".follow-btn");
-    const topicDescription = document.querySelector(".topic-description");
+async function renderCategoryInfo(category) {
+  const heroTitle = document.querySelector(".hero-title");
+  const followBtn = document.getElementById("btnFollowCategory");
+  const topicDescription = document.querySelector(".topic-description");
 
-    if (heroTitle) heroTitle.textContent = category?.name || "Category";
-    if (followBtn) followBtn.textContent = `+ Theo dõi ${category?.name || ""}`;
-    if (topicDescription) topicDescription.textContent = category?.description || "No description available.";
+  if (!heroTitle) return;
 
-    document.title = category?.name 
-        ? `TheGRID - ${category.name}` 
-        : `TheGRID - Category`;
+  // --- Đổ dữ liệu tiêu đề & mô tả ---
+  heroTitle.textContent = category?.name || "Chủ đề";
+  if (topicDescription)
+    topicDescription.textContent =
+      category?.description || "Chưa có mô tả cho chủ đề này.";
+
+  // --- Xử lý nút Theo dõi ---
+  if (followBtn) {
+    // Cập nhật giao diện nút
+    followBtn.className =
+      "btn btn-outline-danger rounded-pill px-3 py-1 fw-bold";
+    followBtn.innerHTML = `<span style="font-size:18px;">+</span> Theo dõi`;
+
+    const token = localStorage.getItem("token");
+
+    // Nếu chưa đăng nhập
+    if (!token) {
+      followBtn.onclick = () =>
+        alert("Vui lòng đăng nhập để theo dõi chủ đề!");
+      return;
+    }
+
+    try {
+      // Kiểm tra trạng thái theo dõi
+      const res = await fetch(`${API_BASE}/reader/followed-categories`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const { categories } = await res.json();
+      const isFollowed =
+        Array.isArray(categories) &&
+        categories.includes(Number(category.id));
+
+      // Cập nhật trạng thái ban đầu
+      if (isFollowed) {
+        followBtn.classList.replace("btn-outline-danger", "btn-danger");
+        followBtn.textContent = "✓ Đang theo dõi";
+      }
+
+      // Xử lý khi click
+      followBtn.onclick = async () => {
+        const endpoint = isFollowed
+          ? `${API_BASE}/reader/unfollow-category`
+          : `${API_BASE}/reader/follow-category`;
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ categoryId: category.id }),
+        });
+
+        if (!res.ok) {
+          alert("Lỗi khi cập nhật theo dõi!");
+          return;
+        }
+
+        // Toggle trạng thái ngay lập tức
+        if (isFollowed) {
+          followBtn.classList.replace("btn-danger", "btn-outline-danger");
+          followBtn.innerHTML = `<span style="font-size:18px;">+</span> Theo dõi`;
+        } else {
+          followBtn.classList.replace("btn-outline-danger", "btn-danger");
+          followBtn.textContent = "✓ Đang theo dõi";
+        }
+      };
+    } catch (err) {
+      console.error("Follow check error:", err);
+    }
+  }
+
+  // --- Cập nhật tiêu đề trang ---
+  document.title = category?.name
+    ? `TheGRID - ${category.name}`
+    : `TheGRID - Category`;
 }
 
 /* -------------------- Render Articles in Category -------------------- */
@@ -102,6 +173,7 @@ function renderArticles(articles) {
         }
     });
 }
+
 
 /* -------------------- API calls -------------------- */
 async function fetchCategories() {

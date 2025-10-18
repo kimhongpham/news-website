@@ -43,11 +43,31 @@ function renderRelated(articles, currentId) {
 function renderComments(cs) {
     const box = q("commentsContainer"), title = q("commentsTitle");
     if (!box || !title) return;
-    title.textContent = `Comments (${cs.length})`;
-    box.innerHTML = cs.length
-        ? cs.map(c => `<div class="comment-item"><div class="comment-content">${c.content}</div></div>`).join("")
-        : `<p style="color:#999;">No comments yet. Be the first to comment!</p>`;
+
+    title.textContent = `Bình luận (${cs.length})`;
+
+    if (cs.length === 0) {
+        box.innerHTML = `<p style="color:#999;">Chưa có bình luận nào. Hãy là người đầu tiên!</p>`;
+        return;
+    }
+
+  box.innerHTML = cs.map(c => {
+    const displayName = c.full_name || c.username || "Người dùng ẩn danh";
+    const time = new Date(c.created_at).toLocaleString("vi-VN");
+
+    return `
+        <div class="comment-item">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span style="color:#ff4500; font-weight:700;">${displayName}</span>
+                <span style="font-size:12px; color:#aaa;">${time}</span>
+            </div>
+            <div class="comment-content">${c.content}</div>
+        </div>
+    `;
+}).join("");
+
 }
+
 
 function showError(msg) {
     if (q("title")) q("title").textContent = "Error";

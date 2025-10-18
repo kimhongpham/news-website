@@ -509,7 +509,7 @@
 
 			<nav class="menu">
 				<a href="#profile" class="menu-item active" id="profileLink">Hồ sơ</a>
-				<a href="#following" class="menu-item" id="followingLink">Theo dõi</a>
+				<a href="#following" class="menu-item" id="followedCategoriesLink">Theo dõi</a>
 				<a href="#subscription" class="menu-item" id="subscriptionLink">Đăng kí trở thành tác giả</a>
 				<a href="#logout" class="menu-item" id="logoutBtn">Đăng xuất</a>
 			</nav>
@@ -536,7 +536,7 @@
     <form id="profileEditForm" style="display:none; margin-top: 30px;">
       <div class="form-group">
         <label for="username" class="form-label">Tên đăng nhập</label>
-        <input type="text" id="username" name="username" class="form-control" readonly>
+        <input type="text" id="username" name="username" class="form-control">
       </div>
 
       <div class="form-group">
@@ -571,11 +571,11 @@
   </section>
 
     <!-- Theo dõi -->
-  <section id="followingSection" class="profile-section" style="display:none;">
-    <h2 class="greeting">Theo dõi</h2>
-    <p style="color:#ccc; font-weight:500;">Các tác giả hoặc chủ đề bạn đang theo dõi.</p>
-    <div id="followingContent" style="margin-top:20px;"></div>
-  </section>
+  <section id="followedCategoriesSection" class="profile-section" style="display: none;">
+  <h3>Các chủ đề bạn đang theo dõi</h3>
+  <div id="followedCategoriesList" class="mt-3"></div>
+</section>
+
 
   <!-- Đăng ký trở thành tác giả -->
   <section id="subscriptionSection" class="profile-section" style="display:none;">
