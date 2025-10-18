@@ -257,19 +257,32 @@ document.addEventListener('DOMContentLoaded', () => {
             const user = JSON.parse(localStorage.getItem('user') || '{}');
             const subscriptionLink = document.getElementById('subscriptionLink');
             
-            if (subscriptionLink) {
-                if (user.role === 'author' || user.role === 'admin') {
-                    // Show "Thông tin tác giả" for authors and admins
-                    subscriptionLink.style.display = 'block';
-                    subscriptionLink.textContent = 'Thông tin tác giả';
-                    subscriptionLink.href = '#authorinfo';
-                } else {
-                    // Show "Đăng kí trở thành tác giả" for readers
-                    subscriptionLink.style.display = 'block';
-                    subscriptionLink.textContent = 'Đăng kí trở thành tác giả';
-                    subscriptionLink.href = '#subscription';
-                }
-            }
+           if (subscriptionLink) {
+    switch (user.role) {
+        case 'author':
+            // Tác giả
+            subscriptionLink.style.display = 'block';
+            subscriptionLink.textContent = 'Tạo bài viết';
+            subscriptionLink.href = '#authorinfo';
+            break;
+
+        case 'admin':
+            // Quản trị viên
+            subscriptionLink.style.display = 'block';
+            subscriptionLink.textContent = 'Quản lý tác giả và bài viết ';
+            subscriptionLink.href = "formadmin.html";
+            break;
+
+        case 'reader':
+        default:
+            // Độc giả
+            subscriptionLink.style.display = 'block';
+            subscriptionLink.textContent = 'Đăng kí trở thành tác giả';
+            subscriptionLink.href = '#subscription';
+            break;
+    }
+}
+
         }
 
         showMessage(text, type = 'danger') {
@@ -296,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        async loadProfile() {
+        async loadProfile() { 
             try {
                 const response = await this.userService.getProfile();
                 const user = response.user;
@@ -332,42 +345,60 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         async saveProfile(e) {
-            e.preventDefault();
-            const updatedData = {
-                fullName: this.fullNameInput.value,
-                email: this.emailInput.value
-            };
-            // --- Nếu người dùng nhập mật khẩu mới ---
-        const currentPassword = document.getElementById('currentPassword').value.trim();
-        const newPassword = document.getElementById('newPassword').value.trim();
-        const confirmPassword = document.getElementById('confirmPassword').value.trim();
+    e.preventDefault();
 
-        if (newPassword || confirmPassword || currentPassword) {
+    const updatedData = {
+        username: this.usernameInput.value.trim(),
+        fullName: this.fullNameInput.value.trim(),
+        email: this.emailInput.value.trim()
+    };
+
+    const currentPassword = document.getElementById('currentPassword')?.value.trim();
+    const newPassword = document.getElementById('newPassword')?.value.trim();
+    const confirmPassword = document.getElementById('confirmPassword')?.value.trim();
+
+    // Nếu người dùng muốn đổi mật khẩu
+    if (newPassword || confirmPassword || currentPassword) {
         if (!currentPassword || !newPassword || !confirmPassword) {
             this.showMessage("Vui lòng nhập đủ 3 ô mật khẩu để đổi mật khẩu");
-        return;
+            return;
         }
         if (newPassword !== confirmPassword) {
             this.showMessage("Mật khẩu xác nhận không trùng khớp");
-        return;
+            return;
         }
         updatedData.currentPassword = currentPassword;
         updatedData.newPassword = newPassword;
-        }
-            try {
-                await this.userService.updateProfile(updatedData);
-                this.showMessage("Cập nhật hồ sơ thành công!", "nice!");
-                this.originalProfileData = updatedData;
-                // Reset trường mật khẩu sau khi lưu
-                document.getElementById('currentPassword').value = '';
-                document.getElementById('newPassword').value = '';
-                document.getElementById('confirmPassword').value = '';
-                this.greetingHeader.textContent = `Xin chào, ${updatedData.fullName}!`;
-                this.disableEditMode();
-            } catch (err) {
-                this.showMessage("Không thể lưu hồ sơ, vui lòng thử lại sau");
-            }
-        }
+    }
+
+    try {
+        const res = await this.userService.updateProfile(updatedData);
+        this.showMessage(res.message || "Cập nhật hồ sơ thành công!", "success");
+
+        this.originalProfileData = {
+            username: updatedData.username,
+            fullName: updatedData.fullName,
+            email: updatedData.email
+        };
+
+        // Cập nhật hiển thị
+        this.greetingHeader.textContent = `Xin chào, ${updatedData.fullName}!`;
+        document.getElementById('viewUsername').textContent = updatedData.username;
+        document.getElementById('viewFullName').textContent = updatedData.fullName;
+        document.getElementById('viewEmail').textContent = updatedData.email;
+
+        // Xóa nội dung ô mật khẩu sau khi cập nhật
+        if (document.getElementById('currentPassword')) document.getElementById('currentPassword').value = '';
+        if (document.getElementById('newPassword')) document.getElementById('newPassword').value = '';
+        if (document.getElementById('confirmPassword')) document.getElementById('confirmPassword').value = '';
+
+        this.disableEditMode();
+    } catch (err) {
+        console.error(err);
+        this.showMessage(err.message || "Không thể lưu hồ sơ, vui lòng thử lại sau");
+    }
+}
+
 
         // Password change functionality removed for Google login
 
@@ -407,6 +438,85 @@ document.addEventListener('DOMContentLoaded', () => {
                 editBtn.addEventListener('click', () => this.enableEditMode());
             }
         }
+        async loadFollowedCategories() {
+  const listContainer = document.getElementById('followedCategoriesList');
+  if (!listContainer) return;
+
+  listContainer.innerHTML = "<p>Đang tải danh sách chủ đề bạn theo dõi...</p>";
+
+  try {
+    // --- Lấy danh sách ID chủ đề đã theo dõi ---
+    const res = await fetch(`${this.userService.baseUrl}/reader/followed-categories`, {
+      headers: { Authorization: `Bearer ${this.userService.token}` }
+    });
+
+    if (!res.ok) throw new Error("Không lấy được danh sách chủ đề đã theo dõi");
+    const data = await res.json();
+
+    const categories = data.categories || [];
+    if (categories.length === 0) {
+      listContainer.innerHTML = "<p>Bạn chưa theo dõi chủ đề nào.</p>";
+      return;
+    }
+
+    // --- Lấy toàn bộ categories để map ID -> tên ---
+    const allCatsRes = await fetch(`${this.userService.baseUrl}/categories`);
+    const allCatsData = await allCatsRes.json();
+    const allCats = allCatsData.data || allCatsData;
+
+    const followedCats = categories
+      .map(id => allCats.find(c => c.id == id))
+      .filter(Boolean);
+
+    // --- Hiển thị danh sách có nút  ---
+    listContainer.innerHTML = `
+      <ul class="list-group bg-dark border-0 p-0 m-0">
+        ${followedCats.map(cat => `
+          <li class="list-group-item bg-dark text-light d-flex justify-content-between align-items-center border-0 py-2 px-3">
+            <span>${cat.name}</span>
+            <button class="btn btn-sm btn-outline-danger unfollow-btn" data-id="${cat.id}">❌</button>
+          </li>
+        `).join("")}
+      </ul>
+    `;
+
+    // --- Gắn sự kiện cho các nút Unfollow ---
+    listContainer.querySelectorAll(".unfollow-btn").forEach(btn => {
+      btn.addEventListener("click", async (e) => {
+        const catId = e.target.dataset.id;
+        try {
+          const res = await fetch(`${this.userService.baseUrl}/reader/unfollow-category`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${this.userService.token}`,
+            },
+            body: JSON.stringify({ categoryId: catId }),
+          });
+
+          if (!res.ok) throw new Error("Không thể hủy theo dõi chủ đề này");
+
+          // Xóa phần tử khỏi giao diện
+          e.target.closest("li").remove();
+
+          // Nếu không còn chủ đề nào → thông báo
+          if (!listContainer.querySelector("li")) {
+            listContainer.innerHTML = "<p>Bạn chưa theo dõi chủ đề nào.</p>";
+          }
+
+        } catch (err) {
+          console.error("Unfollow error:", err);
+          alert("Có lỗi khi hủy theo dõi chủ đề này.");
+        }
+      });
+    });
+
+  } catch (err) {
+    console.error("loadFollowedCategories error:", err);
+    listContainer.innerHTML = "<p>Không thể tải danh mục theo dõi.</p>";
+  }
+}
+
 
         bindEvents() {
             this.menuLinks.forEach(link => {
@@ -418,8 +528,15 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (link.href.includes('#subscription')) {
                                 this.showSection('subscriptionSection');
                             }
+                        
                             // Note: #authorinfo content will be added later
-                        } else {
+                        }
+                        if (link.id === 'followedCategoriesLink') {
+                            this.showSection('followedCategoriesSection');
+                            this.loadFollowedCategories();
+                            }
+
+                        else {
                             const sectionId = link.id.replace('Link', 'Section');
                             this.showSection(sectionId);
                         }
