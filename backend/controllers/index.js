@@ -11,4 +11,5 @@ module.exports = {
     
     userController: require('./userController'),
     authorRequestController: require("./authorRequestController"),
+    aiController: require("./aiController"),
 };

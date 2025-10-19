@@ -262,3 +262,11 @@ Authorization: Bearer {{readerToken}}
 {
     "categoryId": 1
 }
+
+### Gửi yêu cầu tóm tắt bài viết bằng AI
+POST http://localhost:3000/ai/summary
+Content-Type: application/json
+
+{
+  "articleId": 2
+}

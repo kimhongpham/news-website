@@ -3,6 +3,7 @@ const {
   authController,
   categoryController,
   commentController,
+  aiController,
 } = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const passport = require("passport");
@@ -94,7 +95,9 @@ const handlePublicRoutes = async (req, res) => {
       const authorId = authorArticlesMatch[1];
       req.params.authorId = authorId;
       req.query.status = "published";
-      return await handleRoute(req, res, articleController, "getByAuthor", { authorId });
+      return await handleRoute(req, res, articleController, "getByAuthor", {
+        authorId,
+      });
     }
 
     // COMMENTS
@@ -115,6 +118,10 @@ const handlePublicRoutes = async (req, res) => {
       const isVerified = await verifyToken(req, res);
       if (!isVerified) return true; // nếu chưa đăng nhập → chặn
       return await handleRoute(req, res, commentController, "create");
+    }
+
+    if (method === "POST" && path === "/ai/summary") {
+      return await handleRoute(req, res, aiController, "summarize");
     }
 
     // CATEGORIES

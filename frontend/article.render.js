@@ -173,6 +173,48 @@ async function loadDetails() {
     renderCategories(await getCats());
     renderRelated(await getRelated(article.main_category_id), id);
     renderComments(await getComments(id));
+
+    // thêm nút tóm tắt thủ công
+    const contentDiv = q("content");
+    if (contentDiv) {
+      const btn = document.createElement("button");
+      btn.textContent = "Tóm tắt bài viết";
+      btn.style.cssText = `
+    background:#ff4500;
+    color:#fff;
+    border:none;
+    padding:10px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+    margin-top:20px;
+    display:block;
+  `;
+      contentDiv.insertAdjacentElement("beforebegin", btn);
+
+      btn.addEventListener("click", async () => {
+        if (!article.id) return alert("ID bài viết không hợp lệ.");
+
+        btn.disabled = true;
+        btn.textContent = "Đang tóm tắt...";
+
+        const summary = await summarizeArticle(article.id);
+
+        const summaryBox = document.createElement("div");
+        summaryBox.style.cssText = `
+    background:#1a1a1a;
+    padding:15px;
+    border-left:4px solid #ff4500;
+    margin-top:30px;
+    border-radius:6px;
+    color:#ccc;
+  `;
+        summaryBox.innerHTML = `<h4 style="color:#ff4500;margin-bottom:8px;">Tóm tắt bài viết</h4><p>${summary}</p>`;
+        q("content")?.insertAdjacentElement("beforebegin", summaryBox);
+
+        btn.remove();
+      });
+    }
   } catch {
     showError("Không thể tải bài viết.");
   }
@@ -238,3 +280,38 @@ document.addEventListener("DOMContentLoaded", () => {
   loadDetails();
   initCommentEvents();
 });
+
+// Gọi AI để tóm tắt bài viết
+async function summarizeArticle(articleId) {
+  try {
+    const res = await fetch(`${API_BASE}/ai/summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ articleId }),
+    });
+    if (!res.ok) throw new Error("Tóm tắt thất bại");
+    const data = await res.json();
+    return data.summary || "Không thể tạo tóm tắt.";
+  } catch (err) {
+    console.error("AI summary error:", err);
+    return "Không thể tạo tóm tắt.";
+  }
+}
+
+// Hiển thị tóm tắt AI trong giao diện
+async function showSummary(article) {
+  const contentText = article.content?.replace(/<[^>]*>/g, " ") || "";
+  if (contentText.length < 50) return; // bài quá ngắn thì bỏ qua
+
+  const summary = await summarizeArticle(article.id);
+  const summaryBox = document.createElement("div");
+  summaryBox.style.background = "#1a1a1a";
+  summaryBox.style.padding = "15px";
+  summaryBox.style.borderLeft = "4px solid #ff4500";
+  summaryBox.style.marginTop = "30px";
+  summaryBox.style.borderRadius = "6px";
+  summaryBox.innerHTML = `<h4 style="color:#ff4500; margin-bottom:8px;">Tóm tắt bằng AI </h4><p style="color:#ccc;">${summary}</p>`;
+
+  const contentDiv = q("content");
+  if (contentDiv) contentDiv.insertAdjacentElement("beforebegin", summaryBox);
+}
