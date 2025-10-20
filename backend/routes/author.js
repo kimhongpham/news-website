@@ -1,6 +1,7 @@
 const { adminArticleController, userController } = require("../controllers");
 const { sendResponse } = require("../utils/response");
 const { verifyToken, isAuthor } = require("../middlewares/authMiddleware");
+const articleController = require("../controllers/articleController");
 
 const handleAuthorRoutes = async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host}`);
@@ -8,46 +9,64 @@ const handleAuthorRoutes = async (req, res) => {
   const method = req.method;
 
   try {
-    // Xác thực token
-    if (!await verifyToken(req, res)) return true;
-
-    // Kiểm tra quyền author
-    if (!await isAuthor(req, res)) return true;
-
-    // ARTICLES
-    if (method === "POST" && path === "/author/articles") {
-      req.body.author_id = req.user.id;
-      return await adminArticleController.create(req, res);
+    // ✅ 1️⃣ PUBLIC ROUTE: lấy bài viết theo authorId (không cần token)
+    const authorArticlesMatch = path.match(/^\/author\/(\d+)\/articles$/);
+    if (authorArticlesMatch && method === "GET") {
+      req.params = { authorId: authorArticlesMatch[1] };
+      return await articleController.getByAuthor(req, res); // public nên KHÔNG gọi verifyToken
     }
 
-    // Cập nhật bài viết
+    // ✅ 2️⃣ PRIVATE ROUTES: cần token + quyền author
+    const tokenOk = await verifyToken(req, res);
+    if (!tokenOk) return true;
+
+    const isOk = await isAuthor(req, res);
+    if (!isOk) return true;
+
+    // --- CREATE ---
+    if (method === "POST" && path === "/author/articles") {
+      req.body.author_id = req.user.id;
+      await adminArticleController.create(req, res);
+      return true;
+    }
+
+    // --- UPDATE ---
     const articleIdMatch = path.match(/^\/author\/articles\/(\d+)$/);
     if (articleIdMatch && method === "PUT") {
       req.params = { id: articleIdMatch[1] };
-      return await adminArticleController.update(req, res);
+      await adminArticleController.update(req, res);
+      return true;
     }
 
-    // Xoá bài viết
+    // --- DELETE ---
     if (articleIdMatch && method === "DELETE") {
       req.params = { id: articleIdMatch[1] };
-      return await adminArticleController.delete(req, res);
+      await adminArticleController.delete(req, res);
+      return true;
     }
 
-    // Lấy bài viết của chính author
+    // --- GET MY ARTICLES ---
     if (method === "GET" && path === "/me/articles") {
       req.params.authorId = req.user.id;
-      return await adminArticleController.getByAuthor(req, res);
+      await adminArticleController.getByAuthor(req, res);
+      return true;
     }
 
-    // FOLLOW CATEGORIES
-    if (method === "GET" && path === "/author/followed-categories")
-      return await userController.getFollowedCategories(req, res);
+    // --- FOLLOW SYSTEM ---
+    if (method === "GET" && path === "/author/followed-categories") {
+      await userController.getFollowedCategories(req, res);
+      return true;
+    }
 
-    if (method === "POST" && path === "/author/follow-category")
-      return await userController.followCategory(req, res);
+    if (method === "POST" && path === "/author/follow-category") {
+      await userController.followCategory(req, res);
+      return true;
+    }
 
-    if (method === "POST" && path === "/author/unfollow-category")
-      return await userController.unfollowCategory(req, res);
+    if (method === "POST" && path === "/author/unfollow-category") {
+      await userController.unfollowCategory(req, res);
+      return true;
+    }
 
     return false;
   } catch (err) {

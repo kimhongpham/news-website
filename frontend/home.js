@@ -8,7 +8,11 @@ function authHeader() {
 
 async function safeJson(res) {
   const text = await res.text();
-  try { return JSON.parse(text); } catch { return text; }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 }
 
 /* -------------------- Render Functions (unchanged behavior) -------------------- */
@@ -23,12 +27,16 @@ function renderTopCommented(list) {
       <div class="me-3 fw-bold text-danger">${idx + 1}</div>
       <div class="flex-grow-1">
           <h6 class="mb-1">
-              <a href="formarticle.html?id=${a.id}" class="text-light fw-semibold text-decoration-none">
+              <a href="formarticle.html?id=${
+                a.id
+              }" class="text-light fw-semibold text-decoration-none">
                   ${a.title}
               </a>
           </h6>
           <div class="small text-muted">
-              <span class="text-uppercase fw-bold">${a.author_name || "Unknown"}</span> • 
+              <span class="text-uppercase fw-bold">${
+                a.author_name || "Unknown"
+              }</span> • 
               <span>${new Date(a.created_at).toLocaleDateString()}</span> • 
               <i class="fa-regular fa-comment"></i> ${a.comment_count ?? 0}
           </div>
@@ -46,11 +54,11 @@ function renderRandomArticles(list) {
   const container = document.getElementById("article-list"); // Đây là container nhận bài viết Random
   if (!container) return;
   container.innerHTML = "";
-  
+
   // FIX: Giới hạn chỉ hiển thị 3 bài viết đầu tiên từ danh sách nhận được từ backend
   const limitedList = list.slice(0, 3);
 
-  limitedList.forEach(a => {
+  limitedList.forEach((a) => {
     const div = document.createElement("div");
     div.classList.add("article-item", "mb-4");
     div.onclick = () => {
@@ -59,7 +67,9 @@ function renderRandomArticles(list) {
     div.style.cursor = "pointer";
     div.innerHTML = `
       <div class="d-flex">
-          <img src="${a.image_url}" class="me-3" style="width:120px;height:80px;object-fit:cover;">
+          <img src="${
+            a.image_url
+          }" class="me-3" style="width:120px;height:80px;object-fit:cover;">
           <div>
               <h5>${a.title}</h5>
               <p class="text-muted small">${a.description || ""}</p>
@@ -79,9 +89,11 @@ function renderMainArticle(article) {
   const main = document.querySelector(".main-article");
   if (!main) return;
 
-  main.onclick = () => window.location.href = `formarticle.html?id=${article.id}`;
+  main.onclick = () =>
+    (window.location.href = `formarticle.html?id=${article.id}`);
   const thumb = document.querySelector(".main-thumbnail");
-  if (thumb) thumb.innerHTML = `<img src="${article.image_url}" alt="${article.title}" class="img-fluid rounded">`;
+  if (thumb)
+    thumb.innerHTML = `<img src="${article.image_url}" alt="${article.title}" class="img-fluid rounded">`;
   const titleEl = document.querySelector(".main-title");
   if (titleEl) titleEl.textContent = article.title;
   const descEl = document.querySelector(".main-desc");
@@ -89,7 +101,8 @@ function renderMainArticle(article) {
   const authorEl = document.querySelector(".author");
   if (authorEl) authorEl.textContent = article.author_name || "Unknown";
   const timeEl = document.querySelector(".time");
-  if (timeEl) timeEl.textContent = new Date(article.created_at).toLocaleDateString();
+  if (timeEl)
+    timeEl.textContent = new Date(article.created_at).toLocaleDateString();
   const cmt = document.querySelector(".comments");
   if (cmt) {
     cmt.textContent = article.comment_count ?? 0;
@@ -142,7 +155,10 @@ class CategoryRenderer {
       return;
     }
     container.innerHTML = categories
-      .map(c => `<a href="formcategory.html?id=${c.id}" class="nav-link">${c.name}</a>`)
+      .map(
+        (c) =>
+          `<a href="formcategory.html?id=${c.id}" class="nav-link">${c.name}</a>`
+      )
       .join("");
   }
 }
@@ -205,7 +221,7 @@ async function loadAllCategoriesWithFollowState() {
         // Yêu cầu 1: Kiểm tra đăng nhập trước khi follow
         if (!tokenNow) {
           // Thay alert bằng modal/message box tuỳ chỉnh nếu có, hiện tại dùng alert
-          alert("Vui lòng đăng nhập để theo dõi chủ đề!"); 
+          alert("Vui lòng đăng nhập để theo dõi chủ đề!");
           return;
         }
 
@@ -245,7 +261,7 @@ async function loadAllCategoriesWithFollowState() {
           // Quyết định hiển thị nút hay bài viết
           const followingSection = document.getElementById("following-section");
           const articleFollowing = document.getElementById("article-following");
-          
+
           if (followedIds.length > 0) {
             // Nếu còn ít nhất 1 follow, ẩn nút và tải lại feed
             followingSection?.classList.add("d-none");
@@ -256,7 +272,8 @@ async function loadAllCategoriesWithFollowState() {
             followingSection?.classList.remove("d-none");
             if (articleFollowing) {
               articleFollowing.classList.add("d-none");
-              articleFollowing.innerHTML = "<p>Bạn chưa theo dõi chủ đề nào.</p>";
+              articleFollowing.innerHTML =
+                "<p>Bạn chưa theo dõi chủ đề nào.</p>";
             }
           }
         } catch (err) {
@@ -282,9 +299,9 @@ async function loadFollowedFeed() {
   const token = localStorage.getItem("token");
   const container = document.getElementById("article-following");
   const followingSection = document.getElementById("following-section");
-  
+
   // Token đã được kiểm tra ở sự kiện click, nhưng kiểm tra lại cho chắc chắn
-  if (!token) return; 
+  if (!token) return;
 
   container.innerHTML = "<p class='text-white-50'>Đang tải bài viết...</p>";
   container.classList.remove("d-none");
@@ -306,7 +323,7 @@ async function loadFollowedFeed() {
       await loadAllCategoriesWithFollowState(); // Tải các nút
       return;
     }
-    
+
     // Yêu cầu 2: Nếu đã follow, ẩn nút và hiển thị bài viết
     followingSection.classList.add("d-none"); // Ẩn các nút
     container.classList.remove("d-none"); // Hiển thị khu vực bài viết
@@ -316,7 +333,9 @@ async function loadFollowedFeed() {
     const resCat = await fetch(`${API_BASE}/categories`);
     if (!resCat.ok) throw new Error("Không lấy được danh mục");
     const { data: allCategories } = await resCat.json();
-    const categoryMap = new Map(allCategories.map(c => [Number(c.id), c.name]));
+    const categoryMap = new Map(
+      allCategories.map((c) => [Number(c.id), c.name])
+    );
 
     // Lặp qua từng category và lấy bài viết
     let articlesFound = 0;
@@ -328,11 +347,12 @@ async function loadFollowedFeed() {
     }
 
     if (articlesFound === 0) {
-        container.innerHTML += `<p class='text-white-50'>Chưa có bài viết nào trong các chủ đề bạn theo dõi.</p>`;
+      container.innerHTML += `<p class='text-white-50'>Chưa có bài viết nào trong các chủ đề bạn theo dõi.</p>`;
     }
   } catch (err) {
     console.error("loadFollowedFeed error:", err);
-    container.innerHTML = "<p class='text-danger'>Không thể tải bài theo dõi.</p>";
+    container.innerHTML =
+      "<p class='text-danger'>Không thể tải bài theo dõi.</p>";
     followingSection.classList.remove("d-none"); // Hiển thị lại nút nếu lỗi
     await loadAllCategoriesWithFollowState(); // Tải lại nút
   }
@@ -363,15 +383,18 @@ async function appendArticlesByCategory(categoryId, categoryName) {
             <small class="text-danger fw-bold d-block mb-1 text-uppercase">${categoryName}</small>
             <h6 class="mb-1 text-white">${a.title}</h6>
             <small class="text-white-50">
-              ${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}
+              ${a.author_name || "Unknown"} • ${new Date(
+        a.created_at
+      ).toLocaleDateString()}
             </small>
           </div>
         </div>
       `;
-      div.onclick = () => window.location.href = `formarticle.html?id=${a.id}`;
+      div.onclick = () =>
+        (window.location.href = `formarticle.html?id=${a.id}`);
       container.appendChild(div);
     });
-    
+
     return data.length; // Trả về số bài viết đã thêm
   } catch (err) {
     console.error("appendArticlesByCategory error:", err);
@@ -379,11 +402,10 @@ async function appendArticlesByCategory(categoryId, categoryName) {
   }
 }
 
-
 /* -------------------- DOMContentLoaded: wire everything -------------------- */
 document.addEventListener("DOMContentLoaded", () => {
   // Elements used by toggles/buttons
-const btnStream = document.getElementById("btn-stream");
+  const btnStream = document.getElementById("btn-stream");
   const btnFollowing = document.getElementById("btn-following");
   const followingSection = document.getElementById("following-section");
   const articleList = document.getElementById("article-list");
@@ -393,16 +415,22 @@ const btnStream = document.getElementById("btn-stream");
   const mobileMenu = document.getElementById("mobileMenu");
   const categoriesList = document.getElementById("categoriesList");
 
-  // Auth render
+  // Auth render với kiểm tra role
   const token = localStorage.getItem("token");
   const user = JSON.parse(localStorage.getItem("user") || "null");
+
   if (authArea) {
-    authArea.innerHTML = (!token || !user) ? `<a href="formlogin.html" class="signin-btn">Đăng nhập</a>` : `<a href="formprofile.html" class="signin-btn">Tài khoản</a>`;
+    if (!token || !user) {
+      authArea.innerHTML = `<a href="formlogin.html" class="signin-btn">Đăng nhập</a>`;
+    } else {
+      const targetPage =
+        user.role === "admin" ? "formadmin.html" : "formprofile.html";
+      authArea.innerHTML = `<a href="${targetPage}" class="signin-btn">Tài khoản</a>`;
+    }
   }
 
   // Stream / Following toggle
   if (btnStream && btnFollowing) {
-    // Bỏ async vì hàm này không dùng await
     btnStream.addEventListener("click", () => {
       btnStream.classList.add("active", "btn-dark");
       btnFollowing.classList.remove("active", "btn-dark");
@@ -412,32 +440,24 @@ const btnStream = document.getElementById("btn-stream");
       articleFollowing?.classList.add("d-none");
     });
 
-    // Giữ async vì hàm này có dùng await
     btnFollowing.addEventListener("click", async () => {
       btnFollowing.classList.add("active", "btn-dark");
       btnStream.classList.remove("active", "btn-dark");
       btnStream.classList.add("btn-danger");
 
-      // Ẩn/hiện các phần chung
       articleList.classList.add("d-none");
-      
-      const token = localStorage.getItem("token");
 
       if (!token) {
-        // Yêu cầu 1: Chưa đăng nhập
-        followingSection.classList.remove("d-none"); // Hiển thị nút
-        articleFollowing.classList.add("d-none"); // Ẩn bài viết
-        articleFollowing.innerHTML = "<p>Vui lòng đăng nhập để xem bài theo dõi.</p>";
-        await loadAllCategoriesWithFollowState(); // Tải nút (sẽ có alert)
+        followingSection.classList.remove("d-none");
+        articleFollowing.classList.add("d-none");
+        articleFollowing.innerHTML =
+          "<p>Vui lòng đăng nhập để xem bài theo dõi.</p>";
+        await loadAllCategoriesWithFollowState();
       } else {
-        // Yêu cầu 2: Đã đăng nhập
-        // Hàm này sẽ tự quyết định hiển thị NÚT hay BÀI VIẾT
-        await loadFollowedFeed(); 
+        await loadFollowedFeed();
       }
     });
   }
-
-  
 
   // Mobile menu toggle
   if (menuToggle && mobileMenu && categoriesList) {
@@ -466,6 +486,4 @@ const btnStream = document.getElementById("btn-stream");
   fetchTopCommented();
   fetchRandomArticles();
   fetchCategories();
-
-
 });

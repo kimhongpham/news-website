@@ -98,7 +98,7 @@ class ArticleController extends ControllerBase {
         content,
         main_category_id,
         author_id: req.user.id,
-        status: "pending",
+        status: "published",
         sub_categories,
       });
 

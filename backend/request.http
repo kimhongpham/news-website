@@ -1,8 +1,8 @@
 @host = http://localhost:3000
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDE2MDMzMCwiZXhwIjoxNzYwMjQ2NzMwfQ.McOQcB6-syeHocOE0QffEo8b1jdS2sS09X7oqJVcUfM
 @readerToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InJlYWRlciIsInVzZXJuYW1lIjoicmVhZGVyMSIsImlhdCI6MTc2MDc5OTU0OSwiZXhwIjoxNzYwODg1OTQ5fQ.x9u1Jdz8K20lDRrNE2WNcnNLmJnxlG_38p3OuvaauQk
-@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDgwMjU1NiwiZXhwIjoxNzYwODg4OTU2fQ.M9N8vMTfiBHBftRlKhuOClnAl_ftYEmuV2567OEKs0Y
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDc5OTU5MiwiZXhwIjoxNzYwODg1OTkyfQ._DAghMPsNSpnS9Dnll4MaQThIEfp1tA9zhdb2ZmmURk
+@authorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Mywicm9sZSI6ImF1dGhvciIsInVzZXJuYW1lIjoiYXV0aG9yMSIsImlhdCI6MTc2MDk3NDc5NCwiZXhwIjoxNzYxMDYxMTk0fQ.i0ZJvERbIIjDku0yNpswpaeiJitQoGee648J_to_zBQ
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicm9sZSI6ImFkbWluIiwidXNlcm5hbWUiOiJhZG1pbiIsImlhdCI6MTc2MDk4Mjc4NywiZXhwIjoxNzYxMDY5MTg3fQ.2aYqZZicbcpWxPDUPSt24lnoOv_od5_ZlaXYxysDIqs
 @articleId = 6
 @categoryId = 1
 @commentId = 1
@@ -28,7 +28,7 @@ POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-  "username": "author1",
+  "username": "admin",
   "password": "password123"
 }
 
@@ -270,3 +270,7 @@ Content-Type: application/json
 {
   "articleId": 2
 }
+
+### Lấy tất cả bài viết của tác giả theo ID tác giả với phân trang
+GET {{host}}/author/3/articles?page=1&limit=10
+Authorization: Bearer {{authorToken}}

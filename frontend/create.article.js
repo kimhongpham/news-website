@@ -1,4 +1,16 @@
-const API_BASE = "http://127.0.0.1:3000";
+const API_BASE = "http://localhost:3000";
+
+/* -------------------- Helper lấy role từ token -------------------- */
+function getRoleFromToken() {
+  const token = localStorage.getItem("token");
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.role || null;
+  } catch {
+    return null;
+  }
+}
 
 /* -------------------- Render danh mục -------------------- */
 function renderCategories(categories) {
@@ -21,9 +33,9 @@ function renderCategories(categories) {
     )
     .join("");
 
-  document.querySelectorAll("input[name='categories']").forEach((cb) =>
-    cb.addEventListener("change", checkForm)
-  );
+  document
+    .querySelectorAll("input[name='categories']")
+    .forEach((cb) => cb.addEventListener("change", checkForm));
 }
 
 /* -------------------- Kiểm tra form -------------------- */
@@ -50,29 +62,30 @@ function checkForm() {
 }
 
 /* -------------------- Upload ảnh hoặc nhập link -------------------- */
-document.getElementById("coverInput").addEventListener("change", function (event) {
-  const file = event.target.files[0];
-  const preview = document.getElementById("coverPreview");
+document
+  .getElementById("coverInput")
+  .addEventListener("change", function (event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById("coverPreview");
 
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      preview.src = e.target.result;
-      preview.style.display = "block";
-      document.getElementById("coverUrl").value = ""; // reset link nếu user upload ảnh
-    };
-    reader.readAsDataURL(file);
-  }
-});
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        preview.src = e.target.result;
+        preview.style.display = "block";
+        document.getElementById("coverUrl").value = "";
+      };
+      reader.readAsDataURL(file);
+    }
+  });
 
-// Nếu user nhập link ảnh bên ngoài
 document.getElementById("coverUrl").addEventListener("input", function (e) {
   const url = e.target.value.trim();
   const preview = document.getElementById("coverPreview");
   if (url) {
     preview.src = url;
     preview.style.display = "block";
-    document.getElementById("coverInput").value = ""; // reset file upload
+    document.getElementById("coverInput").value = "";
   } else {
     preview.style.display = "none";
   }
@@ -91,107 +104,81 @@ document.addEventListener("DOMContentLoaded", async () => {
     input.addEventListener("input", checkForm)
   );
 
-  // 🟢 Lấy danh mục từ backend
+  // Load categories
   try {
     const res = await fetch(`${API_BASE}/categories`);
     if (!res.ok) throw new Error("Không thể tải danh mục");
     const json = await res.json();
     const categories = json.data || json;
     renderCategories(categories);
-    console.log("✅ Categories loaded:", categories);
   } catch (err) {
     console.error("❌ Lỗi khi tải danh mục:", err);
   }
 
-  /* -------------------- Gửi bài báo -------------------- */
+  /* -------------------- Gửi bài viết (Admin & Author) -------------------- */
   createBtn.addEventListener("click", async () => {
     if (createBtn.disabled) return;
 
     const checked = Array.from(
       document.querySelectorAll("input[name='categories']:checked")
     );
-    if (checked.length === 0) {
-      alert("Vui lòng chọn ít nhất một danh mục!");
-      return;
-    }
+    if (!checked.length) return alert("Vui lòng chọn ít nhất một danh mục");
 
     const main_category_id = parseInt(checked[0].value, 10);
     const sub_categories = checked.slice(1).map((c) => parseInt(c.value, 10));
-    const author_id = 1; // 🧩 tạm thời
 
-    // 🖼️ Lấy ảnh từ link hoặc upload
-    const linkInput = document.getElementById("coverUrl").value.trim();
-    const previewEl = document.getElementById("coverPreview");
-    const previewSrc = previewEl && previewEl.src ? previewEl.src.trim() : "";
+    const title = titleInput.value.trim();
+    const description = descInput.value.trim();
+    const content = contentInput.value.trim();
+    const image_url =
+      document.getElementById("coverUrl").value.trim() ||
+      document.getElementById("coverPreview").src;
 
-    let image_url = null;
-    if (linkInput && /^https?:\/\//i.test(linkInput)) {
-      image_url = linkInput;
-    } else if (previewSrc && previewSrc.startsWith("data:")) {
-      image_url = previewSrc;
-    }
+    const role = getRoleFromToken();
+    if (!role)
+      return alert(
+        "❌ Không tìm thấy quyền người dùng. Vui lòng đăng nhập lại."
+      );
 
-    console.log("🧩 linkInput =", linkInput);
-    console.log("🧩 previewSrc =", previewSrc);
-    console.log("🧩 image_url gửi đi =", image_url);
+    // Route và status theo role
+    const route = role === "admin" ? "/admin/articles" : "/author/articles";
+    const status = role === "admin" ? "published" : "pending";
 
     const data = {
-      title: titleInput.value.trim(),
-      description: descInput.value.trim(),
-      content: contentInput.value.trim(),
-      main_category_id,
-      author_id,
+      title,
+      description,
+      content,
+      main_category_id: main_category_id,
       sub_categories,
-      status: "pending",
       image_url,
+      status: "published",
     };
 
-    console.log("📤 Gửi dữ liệu:", data);
-
     try {
-    const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_BASE}${route}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
 
-    const res = await fetch(`${API_BASE}/admin/articles`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`, // 🟢 Gửi kèm token hợp lệ
-      },
-      body: JSON.stringify(data),
-    });
+      const result = await res.json();
 
-      let result;
-      try {
-        result = await res.json();
-      } catch {
-        result = { error: "Phản hồi không hợp lệ từ server." };
-      }
-      
       if (res.ok) {
-        console.log("✅ Tạo bài báo thành công!", result);
-        alert("✅ Tạo bài báo thành công!");
-
-        //Reset form
-        titleInput.value = ""; 
-        descInput.value = "";
-        contentInput.value = "";
-        document.querySelectorAll("input[name='categories']").forEach(
-          (c) => (c.checked = false)
-        );
-        document.getElementById("coverPreview").style.display = "none";
-        document.getElementById("coverUrl").value = "";
-        document.getElementById("coverInput").value = "";
-        checkForm();
-      } else {
-        console.error("❌ Lỗi khi lưu bài báo:", result);
         alert(
-          "❌ Lỗi khi lưu bài báo: " +
-            (result.message || result.error || "Không rõ nguyên nhân")
+          `${
+            result.message || "Gửi bài viết thành công!"
+          } (Role: ${role.toUpperCase()})`
         );
+
+        window.location.href = "index.html";
       }
     } catch (err) {
       console.error("❌ Lỗi kết nối:", err);
-      alert("Không kết nối được server.");
+      alert("❌ Không kết nối được server.");
     }
   });
 });

@@ -34,6 +34,7 @@ const handlePublicRoutes = async (req, res) => {
   const path = parsedUrl.pathname;
   const method = req.method;
 
+  req.params = {};
   req.query = Object.fromEntries(parsedUrl.searchParams.entries());
 
   try {

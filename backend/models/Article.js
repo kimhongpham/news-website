@@ -82,7 +82,7 @@ class Article extends BaseModel {
     await article.save(data.sub_categories || []);
     return article;
   }
-  
+
   // Lấy bài viết mới nhất
   static async getLatest() {
     const [rows] = await db.query(`
@@ -229,19 +229,31 @@ class Article extends BaseModel {
     offset = 0,
     includeDraft = false
   ) {
-    const [rows] = await db.query(
-      `
-        SELECT 
-            a.id, a.title, a.description, a.image_url, a.status, a.created_at,
-            c.name AS category_name
-        FROM articles AS a
-        JOIN categories AS c ON a.main_category_id = c.id
-        WHERE a.author_id = ? ${includeDraft ? "" : "AND a.status='published'"}
-        ORDER BY a.created_at DESC
-        LIMIT ? OFFSET ?
-    `,
-      [authorId, limit, offset]
-    );
+    const safeAuthorId = Number(authorId);
+    const safeLimit = Math.max(1, Number(limit)); // ép kiểu + tránh limit = 0
+    const safeOffset = Math.max(0, Number(offset));
+
+    if (isNaN(safeAuthorId)) {
+      throw new Error(`Invalid authorId: ${authorId}`);
+    }
+
+    let sql = `
+    SELECT 
+        a.id, a.title, a.description, a.image_url, a.status, a.created_at,
+        c.name AS category_name
+    FROM articles AS a
+    JOIN categories AS c ON a.main_category_id = c.id
+    WHERE a.author_id = ?
+  `;
+
+    if (!includeDraft) sql += " AND a.status='published'";
+
+    sql += `
+    ORDER BY a.created_at DESC
+    LIMIT ${safeLimit} OFFSET ${safeOffset}
+  `;
+
+    const [rows] = await db.query(sql, [safeAuthorId]);
     return rows;
   }
 
