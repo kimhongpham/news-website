@@ -1,97 +1,197 @@
-    document.getElementById("coverInput").addEventListener("change", function (event) {
-        const file = event.target.files[0];
-        const preview = document.getElementById("coverPreview");
+const API_BASE = "http://127.0.0.1:3000";
 
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                // ✅ Hiển thị ảnh ở form createstory
-                preview.src = e.target.result;
-                preview.style.display = "block";
+/* -------------------- Render danh mục -------------------- */
+function renderCategories(categories) {
+  const container = document.getElementById("categories");
+  if (!container) return;
 
-                // ✅ Nếu muốn hiển thị sang article__images trong admin.html
-                const articleImages = document.querySelector(".articles-section");
-                if (articleImages) {
-                    articleImages.innerHTML = `
-                        <article class="article">
-                            <div class="article-content">
-                                <div class="article-meta">Preview</div>
-                                <h3 class="article-title">New Story</h3>
-                            </div>
-                            <img class="article-image" src="${e.target.result}" alt="Uploaded image">
-                        </article>
-                    `;
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-    });
+  if (!Array.isArray(categories) || categories.length === 0) {
+    container.innerHTML = "<span>Không có danh mục nào</span>";
+    return;
+  }
 
-    document.addEventListener("DOMContentLoaded", () => {
-        const titleInput = document.getElementById("title");
-        const descInput = document.getElementById("desc");
-        const contentInput = document.getElementById("content");
-        const createBtn = document.querySelector(".btn__create--story");
+  container.innerHTML = categories
+    .map(
+      (c) => `
+      <label class="category">
+        <input type="checkbox" name="categories" value="${c.id}" data-name="${c.name}">
+        <span>${c.name}</span>
+      </label>
+    `
+    )
+    .join("");
 
-    function checkForm() {
-        const isFilled = titleInput.value.trim() && descInput.value.trim() && contentInput.value.trim();
-        const isCategoryChecked = document.querySelectorAll("input[name='categories']:checked").length > 0;
+  document.querySelectorAll("input[name='categories']").forEach((cb) =>
+    cb.addEventListener("change", checkForm)
+  );
+}
 
-        if (isFilled && isCategoryChecked) {
-                createBtn.disabled = false;
-                createBtn.removeAttribute("title"); // bỏ tooltip khi đã đủ dữ liệu
-            } else {
-                createBtn.disabled = true;
-                createBtn.setAttribute("title", "Vui lòng điền đầy đủ thông tin"); // tooltip hiển thị khi hover
-            }
+/* -------------------- Kiểm tra form -------------------- */
+function checkForm() {
+  const titleInput = document.getElementById("title");
+  const descInput = document.getElementById("desc");
+  const contentInput = document.getElementById("content");
+  const createBtn = document.querySelector(".btn__create--story");
+
+  const isFilled =
+    titleInput.value.trim() &&
+    descInput.value.trim() &&
+    contentInput.value.trim();
+  const isCategoryChecked =
+    document.querySelectorAll("input[name='categories']:checked").length > 0;
+
+  if (isFilled && isCategoryChecked) {
+    createBtn.disabled = false;
+    createBtn.removeAttribute("title");
+  } else {
+    createBtn.disabled = true;
+    createBtn.setAttribute("title", "Vui lòng điền đầy đủ thông tin");
+  }
+}
+
+/* -------------------- Upload ảnh hoặc nhập link -------------------- */
+document.getElementById("coverInput").addEventListener("change", function (event) {
+  const file = event.target.files[0];
+  const preview = document.getElementById("coverPreview");
+
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      preview.src = e.target.result;
+      preview.style.display = "block";
+      document.getElementById("coverUrl").value = ""; // reset link nếu user upload ảnh
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// Nếu user nhập link ảnh bên ngoài
+document.getElementById("coverUrl").addEventListener("input", function (e) {
+  const url = e.target.value.trim();
+  const preview = document.getElementById("coverPreview");
+  if (url) {
+    preview.src = url;
+    preview.style.display = "block";
+    document.getElementById("coverInput").value = ""; // reset file upload
+  } else {
+    preview.style.display = "none";
+  }
+});
+
+/* -------------------- Main -------------------- */
+document.addEventListener("DOMContentLoaded", async () => {
+  const titleInput = document.getElementById("title");
+  const descInput = document.getElementById("desc");
+  const contentInput = document.getElementById("content");
+  const createBtn = document.querySelector(".btn__create--story");
+
+  createBtn.disabled = true;
+
+  [titleInput, descInput, contentInput].forEach((input) =>
+    input.addEventListener("input", checkForm)
+  );
+
+  // 🟢 Lấy danh mục từ backend
+  try {
+    const res = await fetch(`${API_BASE}/categories`);
+    if (!res.ok) throw new Error("Không thể tải danh mục");
+    const json = await res.json();
+    const categories = json.data || json;
+    renderCategories(categories);
+    console.log("✅ Categories loaded:", categories);
+  } catch (err) {
+    console.error("❌ Lỗi khi tải danh mục:", err);
+  }
+
+  /* -------------------- Gửi bài báo -------------------- */
+  createBtn.addEventListener("click", async () => {
+    if (createBtn.disabled) return;
+
+    const checked = Array.from(
+      document.querySelectorAll("input[name='categories']:checked")
+    );
+    if (checked.length === 0) {
+      alert("Vui lòng chọn ít nhất một danh mục!");
+      return;
     }
 
-    // Event input cho các trường
-    [titleInput, descInput, contentInput].forEach(input => input.addEventListener("input", checkForm));
+    const main_category_id = parseInt(checked[0].value, 10);
+    const sub_categories = checked.slice(1).map((c) => parseInt(c.value, 10));
+    const author_id = 1; // 🧩 tạm thời
 
-    // Event change cho checkbox
-    document.querySelectorAll("input[name='categories']").forEach(cb => cb.addEventListener("change", checkForm));
+    // 🖼️ Lấy ảnh từ link hoặc upload
+    const linkInput = document.getElementById("coverUrl").value.trim();
+    const previewEl = document.getElementById("coverPreview");
+    const previewSrc = previewEl && previewEl.src ? previewEl.src.trim() : "";
 
+    let image_url = null;
+    if (linkInput && /^https?:\/\//i.test(linkInput)) {
+      image_url = linkInput;
+    } else if (previewSrc && previewSrc.startsWith("data:")) {
+      image_url = previewSrc;
+    }
 
+    console.log("🧩 linkInput =", linkInput);
+    console.log("🧩 previewSrc =", previewSrc);
+    console.log("🧩 image_url gửi đi =", image_url);
 
-        titleInput.addEventListener("input", checkForm);
-        descInput.addEventListener("input", checkForm);
-        contentInput.addEventListener("input", checkForm);
+    const data = {
+      title: titleInput.value.trim(),
+      description: descInput.value.trim(),
+      content: contentInput.value.trim(),
+      main_category_id,
+      author_id,
+      sub_categories,
+      status: "pending",
+      image_url,
+    };
 
-        // mặc định disable
-        createBtn.disabled = true;
+    console.log("📤 Gửi dữ liệu:", data);
 
-        // Xử lý khi ấn Create a story
-        createBtn.addEventListener("click", async () => {
-            if (createBtn.disabled) return;
+    try {
+    const token = localStorage.getItem("token");
 
-            const data = {
-                title: titleInput.value.trim(),
-                description: descInput.value.trim(),
-                content: contentInput.value.trim(),
-                // Nếu có ảnh
-                image: document.getElementById("coverPreview").src || null,
-                categories: Array.from(document.querySelectorAll("input[name='categories']:checked"))
-                                .map(c => c.value)
-            };
+    const res = await fetch(`${API_BASE}/admin/articles`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`, // 🟢 Gửi kèm token hợp lệ
+      },
+      body: JSON.stringify(data),
+    });
 
+      let result;
+      try {
+        result = await res.json();
+      } catch {
+        result = { error: "Phản hồi không hợp lệ từ server." };
+      }
+      
+      if (res.ok) {
+        console.log("✅ Tạo bài báo thành công!", result);
+        alert("✅ Tạo bài báo thành công!");
 
-            try {
-                const res = await fetch("http://localhost:5000/api/articles", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data)
-                });
-
-                if (res.ok) {
-                    alert("Tạo bài báo thành công!");
-                    window.location.href = "formcreatestory.html";
-                } else {
-                    alert("Có lỗi xảy ra khi lưu dữ liệu.");
-                }
-            } catch (err) {
-                console.error(err);
-                alert("Không kết nối được server.");
-            }
-        });
-    }); 
+        //Reset form
+        titleInput.value = ""; 
+        descInput.value = "";
+        contentInput.value = "";
+        document.querySelectorAll("input[name='categories']").forEach(
+          (c) => (c.checked = false)
+        );
+        document.getElementById("coverPreview").style.display = "none";
+        document.getElementById("coverUrl").value = "";
+        document.getElementById("coverInput").value = "";
+        checkForm();
+      } else {
+        console.error("❌ Lỗi khi lưu bài báo:", result);
+        alert(
+          "❌ Lỗi khi lưu bài báo: " +
+            (result.message || result.error || "Không rõ nguyên nhân")
+        );
+      }
+    } catch (err) {
+      console.error("❌ Lỗi kết nối:", err);
+      alert("Không kết nối được server.");
+    }
+  });
+});
