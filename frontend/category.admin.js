@@ -1,6 +1,5 @@
-const API_BASE = "http://127.0.0.1:3000";
-
-let allArticlesCache = []; // 🧩 Dữ liệu lưu tạm tất cả bài báo để hỗ trợ search
+const API_BASE = "http://localhost:3000";
+let allArticlesCache = [];
 
 /* -------------------- Render Categories -------------------- */
 function renderCategories(categories) {
@@ -12,42 +11,30 @@ function renderCategories(categories) {
     return;
   }
 
-  // 🟠 Thêm nút "All" đầu tiên
   let html = `<button class="btn btn-outline-warning active" data-id="all">All</button>`;
   html += categories
-    .map(
-      (c) =>
-        `<button class="btn btn-outline-warning" data-id="${c.id}">${c.name}</button>`
-    )
+    .map(c => `<button class="btn btn-outline-warning" data-id="${c.id}">${c.name}</button>`)
     .join("");
 
   container.innerHTML = html;
 
-  // 🟢 Lắng nghe sự kiện click
-  container.querySelectorAll("button").forEach((btn) => {
+  container.querySelectorAll("button").forEach(btn => {
     btn.addEventListener("click", async (e) => {
       e.preventDefault();
-
-      // Gỡ "active" khỏi tất cả
-      container.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
-      // Thêm "active" cho nút đang click
+      container.querySelectorAll("button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
 
       const categoryId = btn.getAttribute("data-id");
-
-      // 🟢 Xóa ô tìm kiếm khi đổi danh mục
       const searchInput = document.getElementById("search");
       if (searchInput) searchInput.value = "";
 
       if (categoryId === "all") {
-        // Hiển thị tất cả bài báo
         const allArticles = await fetchAllArticles();
         allArticlesCache = allArticles;
         renderAdminArticles(allArticles);
         document.title = "TheGRID - Tất cả bài báo";
       } else {
-        // Hiển thị bài báo thuộc danh mục được chọn
-        const category = categories.find((c) => c.id == categoryId);
+        const category = categories.find(c => c.id == categoryId);
         if (category) document.title = `TheGRID - ${category.name}`;
         const articles = await fetchArticlesByCategory(categoryId);
         allArticlesCache = articles;
@@ -67,48 +54,37 @@ function renderAdminArticles(articles) {
     return;
   }
 
-  section.innerHTML = articles
-    .map(
-      (a) => `
-        <article class="article d-flex justify-content-between align-items-start">
-            <div class="article-content">
-                <div class="article-meta text-secondary small mb-1">
-                    ${a.author_name || "Unknown"} • ${new Date(
-        a.created_at
-      ).toLocaleDateString()}
-                </div>
-                <h3 class="article-title">${a.title}</h3>
-                <p class="article-desc">${a.description || ""}</p>
-            </div>
-            <img class="article-image ms-3" src="${
-              a.image_url || "default.jpg"
-            }" alt="Article image" style="width:120px; height:80px; object-fit:cover; border-radius:5px;">
-        </article>
-      `
-    )
-    .join("");
+  section.innerHTML = articles.map(a => `
+    <article class="article d-flex justify-content-between align-items-start">
+      <div class="article-content">
+        <div class="article-meta text-secondary small mb-1">
+          ${a.author_name || "Unknown"} • ${new Date(a.created_at).toLocaleDateString()}
+        </div>
+        <h3 class="article-title">${a.title}</h3>
+        <p class="article-desc">${a.description || ""}</p>
+      </div>
+      <img class="article-image ms-3" src="${a.image_url || "default.jpg"}" alt="Article image"
+           style="width:120px; height:80px; object-fit:cover; border-radius:5px;">
+    </article>
+  `).join("");
 }
 
-/* -------------------- Search Function -------------------- */
+/* -------------------- Search -------------------- */
 function setupSearch() {
   const searchInput = document.getElementById("search");
   if (!searchInput) return;
 
   searchInput.addEventListener("input", () => {
     const keyword = searchInput.value.trim().toLowerCase();
-
-    // Nếu không có keyword, render lại toàn bộ
     if (!keyword) {
       renderAdminArticles(allArticlesCache);
       return;
     }
 
-    // Lọc danh sách bài báo hiện tại
-    const filtered = allArticlesCache.filter(
-      (a) =>
-        a.title.toLowerCase().includes(keyword) ||
-        (a.description && a.description.toLowerCase().includes(keyword)) ||
-        (a.author_name && a.author_name.toLowerCase().includes(keyword))
+    const filtered = allArticlesCache.filter(a =>
+      a.title.toLowerCase().includes(keyword) ||
+      (a.description && a.description.toLowerCase().includes(keyword)) ||
+      (a.author_name && a.author_name.toLowerCase().includes(keyword))
     );
 
     renderAdminArticles(filtered);
@@ -152,19 +128,17 @@ async function fetchAllArticles() {
   }
 }
 
-/* -------------------- Init Admin Page -------------------- */
+/* -------------------- Init -------------------- */
 async function initAdminPage() {
   const categories = await fetchCategories();
   renderCategories(categories);
 
-  // 🟢 Mặc định hiển thị tất cả bài báo khi load trang
   const allArticles = await fetchAllArticles();
   allArticlesCache = allArticles;
   renderAdminArticles(allArticles);
 
-  // 🧩 Kích hoạt chức năng tìm kiếm
   setupSearch();
 }
 
-
+/* -------------------- DOMContentLoaded -------------------- */
 document.addEventListener("DOMContentLoaded", initAdminPage);

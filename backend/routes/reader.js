@@ -28,6 +28,9 @@ const handleReaderRoutes = async (req, res) => {
     if (method === "POST" && path === "/reader/author-requests")
       return await authorRequestController.applyForAuthor(req, res);
 
+    if (method === "GET" && path === "/reader/author-requests")
+      return await authorRequestController.getMyAuthorRequest(req, res);
+
     if (method === "GET" && path === "/reader/followed-categories")
       return await userController.getFollowedCategories(req, res);
 

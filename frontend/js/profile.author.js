@@ -1,299 +1,113 @@
 class AuthorApplicationHandler {
   constructor() {
-    this.form = document.getElementById("authorApplicationForm");
-    this.avatarInput = document.getElementById("authorAvatar");
-    this.uploadBtn = document.getElementById("uploadAvatarBtn");
-    this.avatarPreview = document.getElementById("avatarPreview");
-    this.specialtyButtons = document.querySelectorAll(".specialty-btn");
-    this.selectedSpecialties = [];
-    this.avatarFile = null;
     this.API_BASE = "http://localhost:3000";
+    this.form = document.getElementById("authorApplicationForm");
+    this.statusBox = document.getElementById("authorRequestStatus");
+    this.uploadBtn = document.getElementById("uploadAvatarBtn");
+    this.fileInput = document.getElementById("authorAvatar");
+    this.preview = document.getElementById("avatarPreview");
   }
 
   init() {
-    this.bindEvents();
-    this.checkExistingAuthorData();
-  }
+    if (!this.form) return;
 
-  async checkExistingAuthorData() {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    this.prefillFromUser();
+    this.fetchApplicationStatus();
 
-      const response = await fetch(`${this.API_BASE}/reader/author-status`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-
-        if (data.isAuthor && data.authorData) {
-          this.populateFormWithExistingData(data.authorData);
-          this.showMessage(
-            "Bạn đã là tác giả. Bạn có thể cập nhật thông tin bên dưới.",
-            "info"
-          );
-          return;
-        }
-
-        if (data.authorRequest) {
-          this.displayAuthorRequestStatus(data.authorRequest);
-          const status = data.authorRequest.status;
-          const date = new Date(
-            data.authorRequest.createdAt
-          ).toLocaleDateString("vi-VN");
-
-          const messages = {
-            pending: `⏳ Đơn đăng ký (${date}) đang được xem xét.`,
-            rejected: `❌ Đơn đăng ký (${date}) bị từ chối. Lý do: ${
-              data.authorRequest.rejectionReason || "Không đáp ứng yêu cầu"
-            }.`,
-            approved:
-              "✅ Đăng ký đã được phê duyệt! Hệ thống đang cập nhật quyền.",
-          };
-
-          if (messages[status]) {
-            this.showMessage(
-              messages[status],
-              status === "rejected"
-                ? "warning"
-                : status === "approved"
-                ? "success"
-                : "info"
-            );
-            if (status === "pending") this.form.style.display = "none";
-          }
-        }
-      }
-    } catch (error) {
-      // Silently fail - not critical
-    }
-  }
-
-  displayAuthorRequestStatus(authorRequest) {
-    const statusDiv = document.getElementById("authorRequestStatus");
-    if (!statusDiv) return;
-
-    const status = authorRequest.status;
-    const date = new Date(authorRequest.createdAt).toLocaleDateString("vi-VN");
-
-    const statusMap = {
-      pending: {
-        class: "alert-info",
-        icon: "⏳",
-        text: "Đơn đang chờ duyệt",
-        detail: `Gửi ngày ${date}`,
-      },
-      approved: {
-        class: "alert-success",
-        icon: "✅",
-        text: "Đã phê duyệt",
-        detail: `Phê duyệt ngày ${date}`,
-      },
-      rejected: {
-        class: "alert-warning",
-        icon: "❌",
-        text: "Đã từ chối",
-        detail: authorRequest.rejectionReason || "Không đáp ứng yêu cầu",
-      },
-    };
-
-    const info = statusMap[status] || {
-      class: "alert-secondary",
-      icon: "📝",
-      text: "Không xác định",
-      detail: "Liên hệ admin",
-    };
-
-    statusDiv.className = `alert ${info.class} show`;
-    statusDiv.style.display = "block";
-    statusDiv.innerHTML = `<h5><strong>${info.icon} ${info.text}</strong></h5><p style="margin-bottom: 0; color: #666;">${info.detail}</p>`;
-  }
-
-  populateFormWithExistingData(authorData) {
-    const fields = [
-      "name",
-      "email",
-      "phone",
-      "position",
-      "bio",
-      "github",
-      "facebook",
-    ];
-    fields.forEach((field) => {
-      const element = document.getElementById(
-        `author${field.charAt(0).toUpperCase() + field.slice(1)}`
-      );
-      if (element && authorData[field]) element.value = authorData[field];
-    });
-
-    if (authorData.specialties?.length) {
-      this.selectedSpecialties = [...authorData.specialties];
-      this.specialtyButtons.forEach((btn) => {
-        if (this.selectedSpecialties.includes(btn.dataset.value))
-          btn.classList.add("active");
-      });
-    }
-
-    const submitBtn = this.form.querySelector('button[type="submit"]');
-    if (submitBtn) submitBtn.textContent = "CẬP NHẬT THÔNG TIN TÁC GIẢ";
-  }
-
-  showMessage(text, type = "danger") {
-    const messageDiv = document.getElementById("message");
-    if (messageDiv) {
-      messageDiv.textContent = text;
-      messageDiv.className = `alert alert-${type} show`;
-      setTimeout(() => {
-        messageDiv.classList.remove("show");
-      }, 4000);
-    }
-  }
-
-  bindEvents() {
-    if (this.uploadBtn) this.uploadBtn.onclick = () => this.avatarInput.click();
-    if (this.avatarInput)
-      this.avatarInput.onchange = (e) => this.handleAvatarUpload(e);
-    if (this.form) this.form.onsubmit = (e) => this.handleSubmit(e);
-
-    this.specialtyButtons.forEach(
-      (btn) => (btn.onclick = () => this.toggleSpecialty(btn))
+    this.form.addEventListener("submit", (e) => this.handleSubmit(e));
+    this.uploadBtn?.addEventListener("click", () => this.fileInput.click());
+    this.fileInput?.addEventListener("change", (e) =>
+      this.previewAvatar(e.target.files[0])
     );
-
-    const bioTextarea = document.getElementById("authorBio");
-    if (bioTextarea) {
-      bioTextarea.oninput = (e) => {
-        if (e.target.value.length > 400)
-          e.target.value = e.target.value.substring(0, 400);
-      };
-    }
-
-    const cancelBtn = document.getElementById("cancelAuthorFormBtn");
-    if (cancelBtn) {
-      cancelBtn.onclick = () =>
-        window.profilePageInstance?.showSection("profileSection");
-    }
+    document
+      .getElementById("cancelAuthorFormBtn")
+      ?.addEventListener("click", () => this.resetForm());
   }
 
-  handleAvatarUpload(e) {
-    const file = e.target.files[0];
+  prefillFromUser() {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    if (!user) return;
+
+    const nameInput = document.getElementById("authorName");
+    const emailInput = document.getElementById("authorEmail");
+    const phoneInput = document.getElementById("authorPhone");
+
+    if (nameInput && user.fullName) nameInput.value = user.fullName;
+    if (emailInput && user.email) emailInput.value = user.email;
+    if (phoneInput) phoneInput.value = user.phone || "";
+  }
+
+  previewAvatar(file) {
     if (!file) return;
-
-    if (file.size > 10 * 1024 * 1024)
-      return this.showMessage("File quá lớn (max 10MB)");
-    if (!file.type.startsWith("image/"))
-      return this.showMessage("Chỉ chấp nhận file ảnh");
-
-    this.avatarFile = file;
     const reader = new FileReader();
-    reader.onload = (event) => {
-      this.avatarPreview.innerHTML = `<img src="${event.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+    reader.onload = (e) => {
+      this.preview.innerHTML = `<img src="${e.target.result}" alt="Avatar" style="width:100px;height:100px;border-radius:50%;object-fit:cover;">`;
     };
     reader.readAsDataURL(file);
   }
 
-  toggleSpecialty(btn) {
-    const value = btn.dataset.value;
-    if (btn.classList.contains("active")) {
-      btn.classList.remove("active");
-      this.selectedSpecialties = this.selectedSpecialties.filter(
-        (s) => s !== value
-      );
-    } else {
-      btn.classList.add("active");
-      this.selectedSpecialties.push(value);
+  showMessage(message, type = "info") {
+    if (!this.statusBox) return;
+    this.statusBox.style.display = "block";
+    this.statusBox.className = `alert alert-${type}`;
+    this.statusBox.textContent = message;
+    setTimeout(() => (this.statusBox.style.display = "none"), 5000);
+  }
+
+  resetForm() {
+    this.form.reset();
+    this.preview.innerHTML = `<span class="avatar-preview-text">Chưa có ảnh</span>`;
+  }
+
+  async fetchApplicationStatus() {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch(`${this.API_BASE}/reader/author-requests`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!result.data) return;
+
+      const request = result.data;
+      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      user.authorRequest = request;
+      localStorage.setItem("user", JSON.stringify(user));
+
+      if (request.status === "pending" || request.status === "approved") {
+        this.showMessage(
+          `Yêu cầu của bạn hiện đang: ${request.status}`,
+          "info"
+        );
+        this.form.style.display = "none";
+      }
+    } catch (err) {
+      console.error("fetchApplicationStatus error:", err);
     }
   }
 
   async handleSubmit(e) {
     e.preventDefault();
 
-    // Validate specialties (thêm fallback)
-    if (this.selectedSpecialties.length === 0) {
-      // Nếu không có specialty nào được chọn, thêm mặc định
-      this.selectedSpecialties = ["AI Application"];
-      console.log(
-        "No specialties selected, using default:",
-        this.selectedSpecialties
+    const reason = document.getElementById("authorBio").value.trim();
+    if (!reason)
+      return this.showMessage("Vui lòng nhập mô tả bản thân.", "warning");
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      return this.showMessage(
+        "Vui lòng đăng nhập trước khi gửi yêu cầu.",
+        "danger"
       );
     }
 
-    // Validate required fields
-    const requiredFields = [
-      { id: "authorName", name: "Họ và tên" },
-      { id: "authorEmail", name: "Email" },
-      { id: "authorPhone", name: "Số điện thoại" },
-      { id: "authorPosition", name: "Vị trí công việc" },
-      { id: "authorBio", name: "Mô tả về bản thân" },
-    ];
-
-    for (const field of requiredFields) {
-      const element = document.getElementById(field.id);
-      if (!element || !element.value.trim()) {
-        this.showMessage(`Vui lòng nhập ${field.name}`);
-        element?.focus();
-        return;
-      }
-    }
-
-    // Validate email format (đơn giản hóa)
-    const emailEl = document.getElementById("authorEmail");
-    if (emailEl && !emailEl.value.includes("@")) {
-      this.showMessage("Vui lòng nhập email hợp lệ");
-      emailEl.focus();
-      return;
-    }
-
-    // Validate phone (đơn giản hóa)
-    const phoneEl = document.getElementById("authorPhone");
-    if (phoneEl && phoneEl.value.trim().length < 10) {
-      this.showMessage("Số điện thoại phải có ít nhất 10 số");
-      phoneEl.focus();
-      return;
-    }
-
-    const bio = document.getElementById("authorBio").value.trim();
-    if (bio.length > 400) {
-      this.showMessage("Mô tả không được vượt quá 400 ký tự");
-      document.getElementById("authorBio").focus();
-      return;
-    }
-
-    // Show loading state with progress indicator
-    const submitBtn = e.target.querySelector('button[type="submit"]');
-    const originalText = submitBtn.textContent;
-    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> ĐANG XỬ LÝ...';
+    const submitBtn = this.form.querySelector('button[type="submit"]');
     submitBtn.disabled = true;
-
-    // Disable form inputs during submission
-    const formInputs = this.form.querySelectorAll("input, textarea, button");
-    formInputs.forEach((input) => (input.disabled = true));
+    submitBtn.textContent = "Đang gửi...";
 
     try {
-      // Show progress message
-      this.showMessage("Đang gửi thông tin đăng ký tác giả...", "info");
-
-      // Prepare data for API (chỉ gửi reason)
-      const bio = document.getElementById("authorBio").value.trim();
-      const name = document.getElementById("authorName").value.trim();
-      const position = document.getElementById("authorPosition").value.trim();
-
-      const reason = `Tên: ${name}\nVị trí: ${position}\nMô tả: ${bio}\nChuyên môn: ${this.selectedSpecialties.join(
-        ", "
-      )}`;
-
-      // Get token from localStorage
-      const token = localStorage.getItem("token");
-      if (!token) {
-        throw new Error("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại");
-      }
-
-      // Make API call to register as author with timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-
-      console.log("Sending author request...");
-
       const response = await fetch(`${this.API_BASE}/reader/author-requests`, {
         method: "POST",
         headers: {
@@ -301,201 +115,32 @@ class AuthorApplicationHandler {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ reason }),
-        signal: controller.signal,
       });
 
-      clearTimeout(timeoutId);
-      console.log("API response status:", response.status);
       const result = await response.json();
-      console.log("API response data:", result);
 
       if (!response.ok) {
-        // Handle specific HTTP status codes
-        switch (response.status) {
-          case 400:
-            throw new Error(result.message || "Thông tin đăng ký không hợp lệ");
-          case 401:
-            throw new Error(
-              "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại"
-            );
-          case 403:
-            throw new Error("Bạn không có quyền thực hiện thao tác này");
-          case 409:
-            throw new Error("Email này đã được sử dụng để đăng ký tác giả");
-          case 422:
-            throw new Error(
-              "Dữ liệu không hợp lệ: " +
-                (result.message || "Vui lòng kiểm tra lại thông tin")
-            );
-          case 500:
-            throw new Error("Lỗi máy chủ, vui lòng thử lại sau");
-          default:
-            throw new Error(
-              result.message || "Có lỗi xảy ra khi đăng ký tác giả"
-            );
-        }
+        throw new Error(result.message || "Gửi yêu cầu thất bại.");
       }
 
-      // Hiển thị thông báo từ backend API response
-      const successMessage =
-        result.message || "Đăng ký trở thành tác giả thành công!";
-      this.showMessage("🎉 " + successMessage, "success");
-
-      // Kiểm tra trạng thái đăng ký từ backend response
-      const registrationStatus = result.status || "pending"; // pending, approved, rejected
-
-      // Cập nhật thông tin user dựa trên API response
-      const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-
-      // Lưu thông tin đăng ký tác giả
-      if (result.authorRequest) {
-        currentUser.authorRequest = {
-          id: result.authorRequest.id,
-          status: registrationStatus,
-          submittedAt:
-            result.authorRequest.createdAt || new Date().toISOString(),
-        };
-      }
-
-      // Chỉ cập nhật role nếu backend trả về role mới
-      if (result.user && result.user.role) {
-        currentUser.role = result.user.role;
-        if (result.user.authorId) {
-          currentUser.authorId = result.user.authorId;
-        }
-        if (result.user.authorData) {
-          currentUser.authorData = result.user.authorData;
-        }
-      }
-
-      localStorage.setItem("user", JSON.stringify(currentUser));
-
-      // Lưu thông báo thành công để hiển thị ở trang khác nếu cần
-      localStorage.setItem("authorRegistrationMessage", successMessage);
-      localStorage.setItem("authorRegistrationStatus", registrationStatus);
-
-      // Reset form
+      this.showMessage(
+        result.message || "Đã gửi yêu cầu thành công!",
+        "success"
+      );
       this.resetForm();
-
-      // Hiển thị thông báo chi tiết dựa trên trạng thái
-      setTimeout(() => {
-        const profilePage = window.profilePageInstance;
-        if (profilePage) {
-          profilePage.setupMenuBasedOnRole();
-        }
-
-        // Hiển thị thông báo dựa trên trạng thái đăng ký
-        switch (registrationStatus) {
-          case "approved":
-            this.showMessage(
-              "✅ Đăng ký của bạn đã được phê duyệt! Chào mừng bạn trở thành tác giả của TheGRID.",
-              "success"
-            );
-            setTimeout(() => {
-              window.location.href = "authorprofile.html";
-            }, 2000);
-            break;
-
-          case "pending":
-            this.showMessage(
-              "⏳ Đăng ký của bạn đang được xem xét. Chúng tôi sẽ thông báo kết quả sớm nhất có thể.",
-              "info"
-            );
-            setTimeout(() => {
-              profilePage.showSection("profileSection");
-            }, 3000);
-            break;
-
-          case "rejected":
-            this.showMessage(
-              "❌ Đăng ký của bạn chưa được phê duyệt. Vui lòng liên hệ admin để biết thêm chi tiết.",
-              "warning"
-            );
-            setTimeout(() => {
-              profilePage.showSection("profileSection");
-            }, 3000);
-            break;
-
-          default:
-            this.showMessage(
-              "📝 Đăng ký đã được gửi thành công. Vui lòng chờ phản hồi từ admin.",
-              "info"
-            );
-            setTimeout(() => {
-              profilePage.showSection("profileSection");
-            }, 3000);
-            break;
-        }
-      }, 2000);
-    } catch (error) {
-      console.error("Author registration error:", error);
-
-      // Handle different types of errors
-      let errorMessage =
-        "Có lỗi xảy ra khi đăng ký tác giả. Vui lòng thử lại sau.";
-
-      if (error.name === "AbortError") {
-        errorMessage =
-          "Yêu cầu đã hết thời gian chờ. Vui lòng kiểm tra kết nối mạng và thử lại.";
-      } else if (
-        error.message.includes("fetch") ||
-        error.message.includes("NetworkError")
-      ) {
-        errorMessage =
-          "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.";
-      } else if (
-        error.message.includes("token") ||
-        error.message.includes("đăng nhập") ||
-        error.message.includes("401")
-      ) {
-        errorMessage = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
-        // Redirect to login after showing error
-        setTimeout(() => {
-          handleLogout();
-        }, 3000);
-      } else if (
-        error.message.includes("email") ||
-        error.message.includes("409")
-      ) {
-        errorMessage =
-          "Email này đã được sử dụng để đăng ký tác giả. Vui lòng sử dụng email khác.";
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-
-      this.showMessage("❌ " + errorMessage);
+    } catch (err) {
+      this.showMessage(err.message || "Lỗi kết nối đến máy chủ.", "danger");
     } finally {
-      // Reset button state and re-enable form
-      submitBtn.innerHTML = originalText;
       submitBtn.disabled = false;
-
-      // Re-enable form inputs
-      formInputs.forEach((input) => (input.disabled = false));
+      submitBtn.textContent = "ĐĂNG KÝ TRỞ THÀNH TÁC GIẢ";
     }
-  }
-
-  resetForm() {
-    // Reset form fields
-    if (this.form) {
-      this.form.reset();
-    }
-
-    // Reset avatar preview
-    if (this.avatarPreview) {
-      this.avatarPreview.innerHTML =
-        '<span class="avatar-preview-text">Chưa có ảnh</span>';
-    }
-
-    // Reset specialty buttons
-    this.specialtyButtons.forEach((btn) => {
-      btn.classList.remove("active");
-    });
-
-    // Reset selected specialties
-    this.selectedSpecialties = [];
-    this.avatarFile = null;
   }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const handler = new AuthorApplicationHandler();
+  handler.init();
+});
 
 class AuthorInfoHandler {
   constructor(userService) {

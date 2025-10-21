@@ -19,34 +19,77 @@
     <link rel="stylesheet" href="profile.css" />
   </head>
   <body>
-    <header class="header">
-      <div class="container-fluid py-3 px-4">
+    <header class="header bg-black text-light">
+      <div class="container-fluid px-4 py-3">
         <div
           class="d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3"
         >
-          <a class="navbar-brand" href="index.html"> <span>.</span>TheGRID </a>
+          <!-- Logo -->
+          <a href="index.html" class="navbar-brand text-light fs-3 fw-bold">
+            <span>.</span>TheGRID
+          </a>
+
+          <!-- Categories (JS sẽ render) -->
           <nav
             id="categoriesList"
-            class="d-flex gap-4 flex-wrap justify-content-center"
+            class="d-flex gap-3 flex-wrap justify-content-center"
           ></nav>
-          <div class="d-flex align-items-center gap-2">
-            <a href="formsearch.html" class="search-btn">🔍<span>Tìm</span></a>
+
+          <!-- Search + User -->
+          <div class="d-flex align-items-center gap-3">
+            <!-- Search giống profile cũ -->
+            <a
+              href="formsearch.html"
+              class="btn btn-outline-light d-flex align-items-center gap-1"
+            >
+              🔍 <span>Tìm</span>
+            </a>
+
+            <!-- Mobile menu toggle -->
             <button
               id="menuToggle"
-              class="btn btn-outline-primary d-md-none rounded-circle d-flex align-items-center justify-content-center p-0"
-              style="width: 46px; height: 46px"
+              class="btn btn-outline-light d-lg-none rounded-circle p-2"
             >
-              <i class="bi bi-list fa fa-bars fs-4"></i>
+              <i class="fa fa-bars fs-4"></i>
             </button>
-            <div id="authArea"></div>
+
+            <!-- Auth / Avatar -->
+            <div class="dropdown">
+              <a
+                href="#"
+                class="d-flex align-items-center text-decoration-none dropdown-toggle text-light"
+                data-bs-toggle="dropdown"
+              >
+                <img
+                  src="https://i.pravatar.cc/40"
+                  alt="User"
+                  class="rounded-circle me-2"
+                />
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end bg-dark">
+                <li>
+                  <a class="dropdown-item text-light" href="#" id="logoutBtn"
+                    >Đăng xuất</a
+                  >
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
     </header>
+
+    <!-- Mobile menu -->
+    <div
+      id="mobileMenu"
+      class="mobile-menu bg-dark text-light p-3 d-lg-none"
+    ></div>
+
     <div id="mobileMenu" class="mobile-menu bg-dark text-light p-3"></div>
 
     <div class="main-container">
-      <aside class="sidebar">
+      <!-- Sidebar -->
+      <aside class="sidebar bg-black text-light p-4">
         <h1 class="page-title">Tài khoản của bạn</h1>
 
         <nav class="menu">
@@ -57,7 +100,7 @@
           <a href="#subscription" class="menu-item" id="subscriptionLink"
             >Đăng kí trở thành tác giả</a
           >
-          <a href="#logout" class="menu-item" id="logoutBtn">Đăng xuất</a>
+          <!-- Xóa logout ở sidebar -->
         </nav>
       </aside>
       <main class="content-area">
@@ -171,244 +214,95 @@
         </section>
 
         <!-- Đăng ký trở thành tác giả -->
-        <section
-          id="subscriptionSection"
-          class="profile-section"
-          style="display: none"
-        >
-          <h2 class="greeting">Trở thành tác giả của<br />.TheGRID</h2>
-          <p class="page-description">
-            Trở độc giả thành người kể chuyện. Ứng tuyển tác giả .TheGRID<br />
-            và bắt đầu xuất bản bài viết của bạn
-          </p>
+        <section id="subscriptionSection" class="profile-section">
+          <h2>Trở thành tác giả của .TheGRID</h2>
+          <p>Chia sẻ kiến thức của bạn với cộng đồng.</p>
 
-          <!-- Thông tin trạng thái đăng ký -->
           <div
             id="authorRequestStatus"
             class="alert"
-            style="display: none; margin-bottom: 30px"
+            style="display: none"
           ></div>
 
           <form id="authorApplicationForm">
-            <div class="form-group">
-              <label for="authorName" class="form-label">Họ và tên</label>
+            <!-- Tên -->
+            <div class="form-group mb-3">
+              <label for="authorName">Họ và tên</label>
               <input
                 type="text"
                 id="authorName"
-                name="authorName"
                 class="form-control"
-                placeholder="Nhập họ và tên của bạn"
-                required
+                placeholder="Nhập họ và tên"
+                readonly
               />
-              <small
-                style="
-                  color: #666;
-                  font-size: 12px;
-                  display: block;
-                  margin-top: 8px;
-                "
-                >Tên đầy đủ</small
-              >
             </div>
 
-            <div class="form-group">
-              <label for="authorEmail" class="form-label">Email</label>
+            <!-- Email -->
+            <div class="form-group mb-3">
+              <label for="authorEmail">Email</label>
               <input
                 type="email"
                 id="authorEmail"
-                name="authorEmail"
                 class="form-control"
-                placeholder="Nhập email của bạn"
-                required
-              />
-              <small
-                style="
-                  color: #666;
-                  font-size: 12px;
-                  display: block;
-                  margin-top: 8px;
-                "
-                >Địa chỉ email hợp lệ</small
-              >
-            </div>
-
-            <div class="form-group">
-              <label for="authorPhone" class="form-label">Số điện thoại</label>
-              <input
-                type="tel"
-                id="authorPhone"
-                name="authorPhone"
-                class="form-control"
-                placeholder="Nhập số điện thoại"
-                required
+                placeholder="Nhập email"
+                readonly
               />
             </div>
 
-            <div class="form-group">
-              <label for="authorPosition" class="form-label"
-                >Vị trí công việc</label
-              >
+            <!-- Số điện thoại -->
+            <div class="form-group mb-3">
+              <label for="authorPhone">Số điện thoại</label>
               <input
                 type="text"
-                id="authorPosition"
-                name="authorPosition"
+                id="authorPhone"
                 class="form-control"
-                placeholder="Nhập vị trí, vai trò công việc của bạn"
-                required
+                placeholder="Nhập số điện thoại"
+                readonly
               />
             </div>
 
-            <div class="form-group">
-              <label for="authorBio" class="form-label"
-                >Mô tả về bản thân</label
-              >
-              <textarea
-                id="authorBio"
-                name="authorBio"
-                class="form-control"
-                rows="5"
-                placeholder="Viết nội dung mô tả, giới thiệu bản thân của bạn"
-                required
-              ></textarea>
-              <small
-                style="
-                  color: #666;
-                  font-size: 12px;
-                  display: block;
-                  margin-top: 8px;
-                "
-                >Tối đa 400 ký tự</small
-              >
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Thêm ảnh đại diện</label>
-              <div class="avatar-upload-container">
-                <div id="avatarPreview" class="avatar-preview">
-                  <span class="avatar-preview-text">Chưa có ảnh</span>
-                </div>
-                <div>
-                  <input
-                    type="file"
-                    id="authorAvatar"
-                    name="authorAvatar"
-                    accept="image/*"
-                    style="display: none"
-                  />
-                  <button
-                    type="button"
-                    class="btn-save"
-                    id="uploadAvatarBtn"
-                    style="
-                      background: transparent;
-                      border: 2px solid #ff4500;
-                      color: #ff4500;
-                      padding: 10px 20px;
-                    "
-                  >
-                    TẢI ẢNH LÊN
-                  </button>
-                  <p style="color: #666; font-size: 12px; margin-top: 8px">
-                    Nhấn chọn định dạng PNG, JPEG, PDF hoặc kéo thả ảnh tại đây
-                    (tối đa 10MB)
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Chọn lĩnh vực, chuyên môn</label>
-              <div
-                id="specialtyButtons"
-                style="
-                  display: flex;
-                  flex-wrap: wrap;
-                  gap: 12px;
-                  margin-top: 12px;
-                "
-              >
-                <button
-                  type="button"
-                  class="specialty-btn"
-                  data-value="ai-research"
-                >
-                  <span style="margin-right: 8px">➕</span> AI Research
-                </button>
-                <button
-                  type="button"
-                  class="specialty-btn"
-                  data-value="machine-learning"
-                >
-                  <span style="margin-right: 8px">➕</span> Machine Learning
-                </button>
-                <button
-                  type="button"
-                  class="specialty-btn"
-                  data-value="ai-application"
-                >
-                  <span style="margin-right: 8px">➕</span> AI Application
-                </button>
-                <button
-                  type="button"
-                  class="specialty-btn"
-                  data-value="ethics-policy"
-                >
-                  <span style="margin-right: 8px">➕</span> Ethics & Policy
-                </button>
-                <button
-                  type="button"
-                  class="specialty-btn"
-                  data-value="society-future"
-                >
-                  <span style="margin-right: 8px">➕</span> Society & Future of
-                  Work
-                </button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="authorGithub" class="form-label"
-                >Liên kết Github</label
-              >
+            <!-- Avatar -->
+            <div class="form-group mb-3">
+              <label for="authorAvatar">Ảnh đại diện (tùy chọn)</label>
               <input
-                type="url"
-                id="authorGithub"
-                name="authorGithub"
-                class="form-control"
-                placeholder="https://github.com/username"
+                type="file"
+                id="authorAvatar"
+                accept="image/*"
+                style="display: none"
               />
-            </div>
-
-            <div class="form-group">
-              <label for="authorFacebook" class="form-label"
-                >Liên kết Facebook</label
-              >
-              <input
-                type="url"
-                id="authorFacebook"
-                name="authorFacebook"
-                class="form-control"
-                placeholder="https://facebook.com/username"
-              />
-            </div>
-
-            <div class="button-group" style="margin-top: 40px">
-              <button
-                type="submit"
-                class="btn-save"
-                style="padding: 14px 32px; font-size: 14px"
-              >
-                ĐĂNG KÝ TRỞ THÀNH TÁC GIẢ
-              </button>
               <button
                 type="button"
-                class="btn-cancel"
-                id="cancelAuthorFormBtn"
-                style="padding: 14px 32px; font-size: 14px"
+                id="uploadAvatarBtn"
+                class="btn btn-secondary"
               >
-                HUỶ
+                Chọn ảnh
               </button>
+              <div id="avatarPreview" class="mt-2">
+                <span class="avatar-preview-text">Chưa có ảnh</span>
+              </div>
             </div>
+
+            <!-- Mô tả bản thân -->
+            <div class="form-group mb-3">
+              <label for="authorBio">Mô tả về bản thân</label>
+              <textarea
+                id="authorBio"
+                class="form-control"
+                rows="4"
+                placeholder="Viết vài dòng về bạn…"
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+              ĐĂNG KÝ TRỞ THÀNH TÁC GIẢ
+            </button>
+            <button
+              type="button"
+              id="cancelAuthorFormBtn"
+              class="btn btn-outline-secondary"
+            >
+              Hủy
+            </button>
           </form>
         </section>
 
