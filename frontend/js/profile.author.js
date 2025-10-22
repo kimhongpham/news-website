@@ -152,137 +152,44 @@ class AuthorInfoHandler {
 
   init() {
     this.bindEvents();
+    this.loadAuthorInfo();
+    this.loadAuthorArticles();
   }
 
   bindEvents() {
-    // Nút tạo bài viết
+    // Giữ lại các nút tạo bài viết
     const createArticleBtn = document.getElementById("createArticleBtn");
     const createFirstArticleBtn = document.getElementById(
       "createFirstArticleBtn"
     );
 
-    if (createArticleBtn) {
+    if (createArticleBtn)
       createArticleBtn.addEventListener("click", () => {
         window.location.href = "formcreatearticle.html";
       });
-    }
 
-    if (createFirstArticleBtn) {
+    if (createFirstArticleBtn)
       createFirstArticleBtn.addEventListener("click", () => {
         window.location.href = "formcreatearticle.html";
       });
-    }
   }
 
   async loadAuthorInfo() {
     try {
-      // Sử dụng thông tin user từ localStorage thay vì API không tồn tại
       const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-      if (user.role === "author") {
-        // Hiển thị thông tin từ user data
+      if (user && user.role === "author") {
         this.displayAuthorInfo({
           name: user.fullName || user.username || "Tác giả",
           position: "Tác giả TheGRID",
-          bio: "Thành viên của cộng đồng TheGRID",
-          avatar: null,
-          github: null,
-          facebook: null,
+          bio: user.bio || "Thành viên của cộng đồng TheGRID",
+          avatar: user.avatar || null,
+          github: user.github || null,
+          facebook: user.facebook || null,
         });
       }
     } catch (error) {
       this.showError("Không thể tải thông tin tác giả");
-    }
-  }
-
-  displayAuthorInfo(authorData) {
-    // Hiển thị avatar từ backend
-    const avatarImg = document.getElementById("authorAvatarDisplay");
-    const avatarPlaceholder = document.getElementById(
-      "authorAvatarPlaceholder"
-    );
-
-    if (authorData.avatar && authorData.avatar.trim() !== "") {
-      // Nếu có avatar URL từ backend
-      avatarImg.src = authorData.avatar;
-      avatarImg.style.display = "block";
-      avatarPlaceholder.style.display = "none";
-
-      // Xử lý lỗi load ảnh
-      avatarImg.onerror = () => {
-        avatarImg.style.display = "none";
-        avatarPlaceholder.style.display = "flex";
-      };
-    } else {
-      // Không có avatar từ backend
-      avatarImg.style.display = "none";
-      avatarPlaceholder.style.display = "flex";
-    }
-
-    // Hiển thị thông tin cơ bản từ backend (không có fallback cứng)
-    const nameEl = document.getElementById("authorDisplayName");
-    const positionEl = document.getElementById("authorDisplayPosition");
-    const bioEl = document.getElementById("authorDisplayBio");
-
-    // Tên tác giả - bắt buộc phải có từ backend
-    if (nameEl) {
-      if (authorData.name && authorData.name.trim() !== "") {
-        nameEl.textContent = authorData.name;
-      } else {
-        nameEl.textContent = "Chưa cập nhật tên";
-        nameEl.style.fontStyle = "italic";
-        nameEl.style.color = "#666";
-      }
-    }
-
-    // Vị trí công việc - lấy từ backend
-    if (positionEl) {
-      if (authorData.position && authorData.position.trim() !== "") {
-        positionEl.textContent = authorData.position;
-        positionEl.style.fontStyle = "normal";
-        positionEl.style.color = "#ccc";
-      } else {
-        positionEl.textContent = "Chưa cập nhật vị trí công việc";
-        positionEl.style.fontStyle = "italic";
-        positionEl.style.color = "#666";
-      }
-    }
-
-    // Mô tả - lấy từ backend
-    if (bioEl) {
-      if (authorData.bio && authorData.bio.trim() !== "") {
-        bioEl.textContent = authorData.bio;
-        bioEl.style.fontStyle = "normal";
-        bioEl.style.color = "#999";
-      } else {
-        bioEl.textContent = "Tác giả chưa cập nhật mô tả về bản thân.";
-        bioEl.style.fontStyle = "italic";
-        bioEl.style.color = "#666";
-      }
-    }
-
-    // Hiển thị social links chỉ khi có dữ liệu từ backend
-    const githubLink = document.getElementById("authorGithubLink");
-    const facebookLink = document.getElementById("authorFacebookLink");
-
-    // Github link
-    if (githubLink) {
-      if (authorData.github && authorData.github.trim() !== "") {
-        githubLink.href = authorData.github;
-        githubLink.style.display = "flex";
-      } else {
-        githubLink.style.display = "none";
-      }
-    }
-
-    // Facebook link
-    if (facebookLink) {
-      if (authorData.facebook && authorData.facebook.trim() !== "") {
-        facebookLink.href = authorData.facebook;
-        facebookLink.style.display = "flex";
-      } else {
-        facebookLink.style.display = "none";
-      }
     }
   }
 
@@ -291,48 +198,69 @@ class AuthorInfoHandler {
     const noArticlesEl = document.getElementById("noArticlesState");
     const articlesListEl = document.getElementById("authorArticlesList");
 
-    // Hiển thị loading
     if (loadingEl) loadingEl.style.display = "block";
     if (noArticlesEl) noArticlesEl.style.display = "none";
     if (articlesListEl) articlesListEl.style.display = "none";
 
     try {
-      // Lấy user ID từ localStorage
       const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const authorId = user.authorId || user.id;
+      const token =
+        localStorage.getItem("token") || localStorage.getItem("authorToken");
 
-      if (!authorId || isNaN(Number(authorId))) {
-        console.warn("⚠️ Không tìm thấy authorId hợp lệ:", user);
-        throw new Error("Không tìm thấy thông tin tác giả hợp lệ");
+      if (!user?.id) {
+        throw new Error("Không tìm thấy ID tác giả trong localStorage");
       }
 
       const response = await fetch(
-        `${this.API_BASE}/author/${authorId}/articles?page=${this.currentPage}&limit=${this.articlesPerPage}`
+        `${this.API_BASE}/author/${user.id}/articles?page=${this.currentPage}&limit=${this.articlesPerPage}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
       );
 
-      if (!response.ok) {
-        throw new Error("Không thể tải danh sách bài viết");
-      }
+      if (!response.ok) throw new Error("Không thể tải danh sách bài viết");
 
       const data = await response.json();
-      const articles = data.articles || [];
+      const articles = data.data || [];
 
-      // Ẩn loading
       if (loadingEl) loadingEl.style.display = "none";
 
-      if (articles.length === 0) {
-        // Hiển thị trạng thái chưa có bài viết
-        if (noArticlesEl) noArticlesEl.style.display = "block";
+      if (articles.length > 0) {
+        // ✅ Có bài viết → hiển thị danh sách
+        if (noArticlesEl) noArticlesEl.style.display = "none";
+        if (articlesListEl) {
+          articlesListEl.style.display = "block";
+          this.displayArticlesList(articles);
+        }
       } else {
-        // Hiển thị danh sách bài viết
-        this.displayArticlesList(articles);
-        if (articlesListEl) articlesListEl.style.display = "block";
+        // ✅ Không có bài viết → hiển thị trạng thái trống
+        if (articlesListEl) articlesListEl.style.display = "none";
+        if (noArticlesEl) {
+          noArticlesEl.innerHTML = `
+          <div style="text-align:center;padding:40px;">
+            <p style="color:#999;margin-bottom:20px;">Bạn chưa có bài viết nào.</p>
+            <button id="createFirstArticleBtn" 
+              style="padding:10px 20px;border:none;border-radius:6px;
+                     background:#ff4500;color:#fff;font-weight:600;cursor:pointer;">
+              Viết bài ngay
+            </button>
+          </div>
+        `;
+          noArticlesEl.style.display = "block";
+
+          // Gắn lại sự kiện cho nút vừa tạo
+          const btn = document.getElementById("createFirstArticleBtn");
+          if (btn) {
+            btn.addEventListener("click", () => {
+              window.location.href = "formcreatearticle.html";
+            });
+          }
+        }
       }
     } catch (error) {
       if (loadingEl) loadingEl.style.display = "none";
-      // Nếu có lỗi, hiển thị trạng thái chưa có bài viết
       if (noArticlesEl) noArticlesEl.style.display = "block";
-      console.log("Không thể tải bài viết tác giả:", error.message);
+      console.error("Lỗi tải bài viết tác giả:", error);
     }
   }
 
@@ -342,160 +270,195 @@ class AuthorInfoHandler {
 
     const articlesHTML = articles
       .map((article) => {
-        // Xử lý ngày tháng từ backend
-        let publishedDate = "Chưa có ngày";
-        if (article.createdAt) {
-          try {
-            publishedDate = new Date(article.createdAt).toLocaleDateString(
-              "vi-VN"
-            );
-          } catch (e) {
-            publishedDate = "Ngày không hợp lệ";
-          }
-        }
+        const title = article.title || "Tiêu đề chưa cập nhật";
+        const excerpt = article.description || "Chưa có mô tả";
+        const thumbnail = article.image_url || "";
+        const publishedDate = article.created_at
+          ? new Date(article.created_at).toLocaleDateString("vi-VN")
+          : "Chưa có ngày";
 
-        // Lấy trạng thái từ backend
-        const status = article.status || "unknown";
-        const statusText = this.getStatusText(status);
-        const statusClass = this.getStatusClass(status);
-
-        // Xử lý tiêu đề từ backend
-        const title =
-          article.title && article.title.trim() !== ""
-            ? article.title
-            : "Tiêu đề chưa cập nhật";
-
-        // Xử lý mô tả từ backend
-        let excerpt = "Chưa có mô tả";
-        if (article.excerpt && article.excerpt.trim() !== "") {
-          excerpt = article.excerpt;
-        } else if (article.content && article.content.trim() !== "") {
-          excerpt = article.content.substring(0, 100) + "...";
-        }
-
-        // Xử lý thumbnail từ backend
-        const thumbnailHTML =
-          article.thumbnail && article.thumbnail.trim() !== ""
-            ? `<img src="${article.thumbnail}" alt="${title}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` +
-              `<div style="width: 100%; height: 100%; display: none; align-items: center; justify-content: center; color: #666; font-size: 12px;">Không có ảnh</div>`
-            : `<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #666; font-size: 12px;">Không có ảnh</div>`;
-
-        // Xử lý số liệu thống kê từ backend
-        const views =
-          article.views !== undefined && article.views !== null
-            ? article.views
-            : 0;
-        const likes =
-          article.likes !== undefined && article.likes !== null
-            ? article.likes
-            : 0;
-        const comments =
-          article.comments !== undefined && article.comments !== null
-            ? article.comments
-            : 0;
+        const statusText = this.getStatusText(article.status);
+        const statusClass = this.getStatusClass(article.status);
 
         return `
-                    <div class="article-item" style="background: #1a1a1a; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 20px;">
-                        <div class="article-thumbnail" style="width: 120px; height: 80px; background: #333; border-radius: 4px; flex-shrink: 0; overflow: hidden; position: relative;">
-                            ${thumbnailHTML}
-                        </div>
-                        <div class="article-content" style="flex: 1;">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
-                                <h4 style="color: #fff; font-size: 16px; font-weight: 600; margin: 0; line-height: 1.4;">${title}</h4>
-                                <span class="article-status ${statusClass}" style="padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 500;">${statusText}</span>
-                            </div>
-                            <p style="color: #999; font-size: 14px; margin: 0 0 10px 0; line-height: 1.5;">${excerpt}</p>
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <div style="display: flex; gap: 15px; color: #666; font-size: 12px;">
-                                    <span><i class="bi bi-calendar"></i> ${publishedDate}</span>
-                                    <span><i class="bi bi-eye"></i> ${views}</span>
-                                    <span><i class="bi bi-heart"></i> ${likes}</span>
-                                    ${
-                                      comments > 0
-                                        ? `<span><i class="bi bi-chat"></i> ${comments}</span>`
-                                        : ""
-                                    }
-                                </div>
-                                <div style="display: flex; gap: 10px;">
-                                    <button class="btn-edit-article" data-id="${
-                                      article.id
-                                    }" style="padding: 6px 12px; background: transparent; border: 1px solid #ff4500; color: #ff4500; border-radius: 4px; font-size: 12px; cursor: pointer;">Chỉnh sửa</button>
-                                    <button class="btn-delete-article" data-id="${
-                                      article.id
-                                    }" style="padding: 6px 12px; background: transparent; border: 1px solid #dc3545; color: #dc3545; border-radius: 4px; font-size: 12px; cursor: pointer;">Xóa</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                `;
+  <div class="article-item" data-id="${article.id}"
+       style="background:#1a1a1a;padding:20px;border-radius:8px;margin-bottom:20px;display:flex;gap:20px;cursor:pointer;">
+    <div class="article-thumbnail" style="width:120px;height:80px;background:#333;border-radius:4px;overflow:hidden;position:relative;">
+      ${
+        thumbnail
+          ? `<img src="${thumbnail}" alt="${title}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+             <div style="width:100%;height:100%;display:none;align-items:center;justify-content:center;color:#666;">Không có ảnh</div>`
+          : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#666;">Không có ảnh</div>`
+      }
+    </div>
+    <div class="article-content" style="flex:1;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <h4 style="color:#fff;font-size:16px;font-weight:600;margin:0;">${title}</h4>
+        <span class="article-status ${statusClass}" style="padding:4px 8px;border-radius:12px;font-size:12px;">${statusText}</span>
+      </div>
+      <p style="color:#999;font-size:14px;margin:0 0 10px;">${excerpt}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:#666;font-size:12px;"><i class="bi bi-calendar"></i> ${publishedDate}</span>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-edit-article" data-id="${article.id}" 
+                  style="padding:6px 12px;border:1px solid #ff4500;color:#ff4500;border-radius:4px;background:transparent;">
+            Chỉnh sửa
+          </button>
+          <button class="btn-delete-article" data-id="${article.id}" 
+                  style="padding:6px 12px;border:1px solid #dc3545;color:#dc3545;border-radius:4px;background:transparent;">
+            Xóa
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>`;
       })
       .join("");
 
     articlesListEl.innerHTML = articlesHTML;
-
-    // Gắn sự kiện cho các nút
     this.bindArticleEvents();
   }
 
   bindArticleEvents() {
-    // Nút chỉnh sửa bài viết
+    // Sự kiện chỉnh sửa
     document.querySelectorAll(".btn-edit-article").forEach((btn) => {
       btn.addEventListener("click", (e) => {
+        e.stopPropagation(); // Ngăn click lan ra ngoài
         const articleId = e.target.dataset.id;
         window.location.href = `formcreatearticle.html?edit=${articleId}`;
       });
     });
 
-    // Nút xóa bài viết
+    // Sự kiện click xem chi tiết
+    document.querySelectorAll(".article-item").forEach((item) => {
+      item.addEventListener("click", (e) => {
+        // Ngăn việc click vào nút bên trong cũng kích hoạt xem chi tiết
+        if (
+          e.target.closest(".btn-edit-article") ||
+          e.target.closest(".btn-delete-article")
+        )
+          return;
+        const articleId = item.dataset.id;
+        window.location.href = `articledetail.html?id=${articleId}`;
+      });
+    });
+
+    // Sự kiện XÓA bài viết
     document.querySelectorAll(".btn-delete-article").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
         const articleId = e.target.dataset.id;
-        this.deleteArticle(articleId);
+        const confirmDelete = confirm(
+          "Bạn có chắc chắn muốn xóa bài viết này không?"
+        );
+
+        if (!confirmDelete) return;
+
+        const token =
+          localStorage.getItem("token") || localStorage.getItem("authorToken");
+
+        try {
+          const response = await fetch(
+            `${this.API_BASE}/author/articles/${articleId}`,
+            {
+              method: "DELETE",
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+
+          if (response.ok) {
+            alert("🗑️ Bài viết đã được xóa thành công!");
+            // Xóa phần tử khỏi giao diện mà không cần reload toàn trang
+            const articleEl = document.querySelector(
+              `.article-item[data-id="${articleId}"]`
+            );
+            if (articleEl) articleEl.remove();
+
+            // Nếu sau khi xóa không còn bài viết nào → reload danh sách
+            const remaining = document.querySelectorAll(".article-item").length;
+            if (remaining === 0) {
+              this.loadAuthorArticles();
+            }
+          } else {
+            const err = await response.json();
+            console.error("Lỗi xóa:", err);
+            alert("❌ Không thể xóa bài viết. Vui lòng thử lại!");
+          }
+        } catch (error) {
+          console.error("Lỗi khi gửi yêu cầu xóa:", error);
+          alert("⚠️ Có lỗi khi kết nối đến server!");
+        }
+      });
+    });
+
+    // Sự kiện CHỈNH SỬA bài viết trực tiếp
+    document.querySelectorAll(".btn-edit-article").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const articleId = e.target.dataset.id;
+
+        const newTitle = prompt("📝 Nhập tiêu đề mới cho bài viết:");
+        if (!newTitle) return;
+
+        const token =
+          localStorage.getItem("token") || localStorage.getItem("authorToken");
+
+        try {
+          const response = await fetch(
+            `${this.API_BASE}/author/articles/${articleId}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ title: newTitle }),
+            }
+          );
+
+          const data = await response.json().catch(() => null);
+
+          if (!response.ok) {
+            alert(data?.message || "❌ Không thể cập nhật bài viết!");
+            return;
+          }
+
+          alert("✅ Cập nhật bài viết thành công!");
+          this.loadAuthorArticles(); // Reload danh sách sau khi cập nhật
+        } catch (error) {
+          console.error("Lỗi khi cập nhật:", error);
+          alert("⚠️ Có lỗi khi kết nối đến server!");
+        }
       });
     });
   }
 
-  async deleteArticle(articleId) {
-    if (!confirm("Bạn có chắc chắn muốn xóa bài viết này?")) {
-      return;
-    }
-
-    // Chức năng xóa bài viết chưa được triển khai đầy đủ
-    this.showError("Chức năng xóa bài viết chưa được triển khai đầy đủ");
-  }
-
   getStatusText(status) {
-    const statusMap = {
+    const map = {
       draft: "Bản nháp",
       pending: "Chờ duyệt",
       published: "Đã đăng",
       rejected: "Bị từ chối",
-      archived: "Đã lưu trữ",
-      deleted: "Đã xóa",
-      unknown: "Không xác định",
     };
-    // Nếu backend trả về trạng thái không có trong map, hiển thị nguyên giá trị
-    return statusMap[status] || `Trạng thái: ${status}`;
+    return map[status] || "Không xác định";
   }
 
   getStatusClass(status) {
-    const classMap = {
+    const map = {
       draft: "status-draft",
       pending: "status-pending",
       published: "status-published",
       rejected: "status-rejected",
-      archived: "status-draft", // Dùng màu giống draft
-      deleted: "status-rejected", // Dùng màu giống rejected
-      unknown: "status-default",
     };
-    return classMap[status] || "status-default";
+    return map[status] || "status-default";
   }
 
   showMessage(message, type = "danger") {
     const messageDiv = document.getElementById("message");
     if (messageDiv) {
-      const icons = { danger: "❌", success: "✅", info: "ℹ️", warning: "⚠️" };
-      messageDiv.textContent = (icons[type] || "") + " " + message;
+      messageDiv.textContent = message;
       messageDiv.className = `alert alert-${type} show`;
       setTimeout(() => messageDiv.classList.remove("show"), 4000);
     }

@@ -230,7 +230,7 @@ class Article extends BaseModel {
     includeDraft = false
   ) {
     const safeAuthorId = Number(authorId);
-    const safeLimit = Math.max(1, Number(limit)); // ép kiểu + tránh limit = 0
+    const safeLimit = Math.max(1, Number(limit));
     const safeOffset = Math.max(0, Number(offset));
 
     if (isNaN(safeAuthorId)) {

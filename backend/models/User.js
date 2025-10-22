@@ -130,6 +130,7 @@ class User extends BaseModel {
     return new User(rows[0]);
   }
 
+  // Tìm người dùng theo username
   static async findByUsername(username) {
     const [rows] = await db.query(`SELECT * FROM users WHERE username = ?`, [
       username,

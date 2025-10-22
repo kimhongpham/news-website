@@ -97,6 +97,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   const descInput = document.getElementById("desc");
   const contentInput = document.getElementById("content");
   const createBtn = document.querySelector(".btn__create--story");
+  const coverPreview = document.getElementById("coverPreview");
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const editId = urlParams.get("edit"); // 👉 nếu có thì đang ở chế độ chỉnh sửa
+  const token = localStorage.getItem("token");
+  const role = getRoleFromToken();
 
   createBtn.disabled = true;
 
@@ -104,7 +110,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     input.addEventListener("input", checkForm)
   );
 
-  // Load categories
+  /* -------------------- Load danh mục -------------------- */
   try {
     const res = await fetch(`${API_BASE}/categories`);
     if (!res.ok) throw new Error("Không thể tải danh mục");
@@ -115,7 +121,45 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("❌ Lỗi khi tải danh mục:", err);
   }
 
-  /* -------------------- Gửi bài viết (Admin & Author) -------------------- */
+  /* -------------------- Nếu là CHỈNH SỬA thì tải bài viết -------------------- */
+  if (editId) {
+    try {
+      const res = await fetch(`${API_BASE}/author/articles/${editId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) throw new Error("Không thể tải bài viết để chỉnh sửa");
+      const article = await res.json();
+
+      // ✅ Gán dữ liệu vào form
+      titleInput.value = article.title || "";
+      descInput.value = article.description || "";
+      contentInput.value = article.content || "";
+      if (article.image_url) {
+        coverPreview.src = article.image_url;
+        coverPreview.style.display = "block";
+      }
+
+      // ✅ Đánh dấu danh mục chính và phụ
+      setTimeout(() => {
+        document.querySelectorAll("input[name='categories']").forEach((cb) => {
+          const id = parseInt(cb.value, 10);
+          if (id === article.main_category_id) cb.checked = true;
+          if (article.sub_categories?.includes(id)) cb.checked = true;
+        });
+        checkForm();
+      }, 500);
+
+      document.querySelector(".page-title").textContent = "Chỉnh sửa bài viết";
+      createBtn.textContent = "Cập nhật bài viết";
+      createBtn.disabled = false;
+    } catch (err) {
+      console.error("❌ Lỗi khi tải bài viết:", err);
+      alert("Không thể tải dữ liệu bài viết!");
+    }
+  }
+
+  /* -------------------- Gửi bài viết (POST hoặc PUT) -------------------- */
   createBtn.addEventListener("click", async () => {
     if (createBtn.disabled) return;
 
@@ -132,32 +176,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     const content = contentInput.value.trim();
     const image_url =
       document.getElementById("coverUrl").value.trim() ||
-      document.getElementById("coverPreview").src;
+      coverPreview.src ||
+      "";
 
-    const role = getRoleFromToken();
-    if (!role)
-      return alert(
-        "❌ Không tìm thấy quyền người dùng. Vui lòng đăng nhập lại."
-      );
-
-    // Route và status theo role
-    const route = role === "admin" ? "/admin/articles" : "/author/articles";
     const status = role === "admin" ? "published" : "pending";
+    const route = role === "admin" ? "/admin/articles" : "/author/articles";
 
     const data = {
       title,
       description,
       content,
-      main_category_id: main_category_id,
+      main_category_id,
       sub_categories,
       image_url,
-      status: "published",
+      status,
     };
 
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_BASE}${route}`, {
-        method: "POST",
+      const method = editId ? "PUT" : "POST";
+      const endpoint = editId
+        ? `${API_BASE}${route}/${editId}`
+        : `${API_BASE}${route}`;
+
+      const res = await fetch(endpoint, {
+        method,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -169,16 +211,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (res.ok) {
         alert(
-          `${
-            result.message || "Gửi bài viết thành công!"
-          } (Role: ${role.toUpperCase()})`
+          editId
+            ? "✅ Cập nhật bài viết thành công!"
+            : "✅ Tạo bài viết thành công!"
         );
-
-        window.location.href = "index.html";
+        window.location.href = "authorinfo.html";
+      } else {
+        console.error("❌ Lỗi server:", result);
+        alert(result.message || "Không thể lưu bài viết!");
       }
     } catch (err) {
       console.error("❌ Lỗi kết nối:", err);
-      alert("❌ Không kết nối được server.");
+      alert("Không kết nối được server.");
     }
   });
 });

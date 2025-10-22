@@ -457,9 +457,7 @@
             </div>
           </div>
 
-          <!-- Phần bài viết của tác giả -->
           <div class="author-articles-section" style="margin-top: 50px">
-            <!-- Tiêu đề phần bài viết -->
             <h3
               style="
                 color: #ff4500;
@@ -471,8 +469,32 @@
               Các bài viết của bạn
             </h3>
 
+            <!-- Nút viết bài luôn hiển thị -->
+            <div style="text-align: right; margin-bottom: 20px">
+              <button
+                id="createFirstArticleBtn"
+                style="
+                  background: #ff4500;
+                  color: white;
+                  border: none;
+                  padding: 10px 24px;
+                  border-radius: 25px;
+                  font-size: 14px;
+                  font-weight: 600;
+                  cursor: pointer;
+                  transition: all 0.3s ease;
+                "
+              >
+                ✍️ Viết bài ngay
+              </button>
+            </div>
+
+            <!-- Danh sách bài viết (JS render) -->
+            <div id="authorArticlesList" class="row g-4"></div>
+
             <!-- Trạng thái chưa có bài viết -->
             <div
+              id="noArticlesState"
               class="no-articles-state"
               style="
                 text-align: center;
@@ -480,6 +502,7 @@
                 background: transparent;
                 border: 2px dashed #444;
                 border-radius: 8px;
+                display: none;
               "
             >
               <p
@@ -503,22 +526,6 @@
                 Hãy bắt đầu chia sẻ kiến thức và kinh nghiệm của bạn với cộng
                 đồng!
               </p>
-              <button
-                id="createFirstArticleBtn"
-                style="
-                  background: #ff4500;
-                  color: white;
-                  border: none;
-                  padding: 12px 28px;
-                  border-radius: 25px;
-                  font-size: 14px;
-                  font-weight: 600;
-                  cursor: pointer;
-                  transition: all 0.3s ease;
-                "
-              >
-                Viết bài ngay
-              </button>
             </div>
           </div>
         </section>

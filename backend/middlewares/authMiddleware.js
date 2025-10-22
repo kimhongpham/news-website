@@ -12,33 +12,17 @@ if (!JWT_SECRET) {
  * Gán thông tin user đã giải mã vào req.user.
  * Trả về true nếu xác thực thành công, false và gửi response lỗi nếu thất bại.
  */
-const verifyToken = async (req, res) => {
-    // 1. Lấy token từ header Authorization
+const verifyToken = async (req) => {
     const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        sendResponse(res, 401, { error: 'Truy cập bị từ chối. Token không hợp lệ hoặc thiếu.' });
-        return false; // Ngăn request tiếp tục
-    }
-
-    // Lấy chuỗi token (bỏ qua 'Bearer ')
     const token = authHeader.split(' ')[1];
-
     try {
-        // Giải mã token
         const decoded = jwt.verify(token, JWT_SECRET);
-        
-        // Gán thông tin user đã xác thực vào req.user
-        req.user = decoded; 
-        
-        return true; // Cho phép request tiếp tục
-    } catch (err) {
-        if (err.name === 'TokenExpiredError') {
-            sendResponse(res, 401, { error: 'Token đã hết hạn.' });
-        } else {
-            sendResponse(res, 401, { error: 'Token không hợp lệ.' });
-        }
-        return false; // Ngăn request tiếp tục
+        req.user = decoded;
+        return true;
+    } catch {
+        return false;
     }
 };
 
@@ -47,13 +31,8 @@ const verifyToken = async (req, res) => {
  * Phải được gọi SAU verifyToken.
  * Trả về true nếu là admin, false và gửi response lỗi nếu không phải.
  */
-const isAdmin = async (req, res) => {
-    // req.user phải tồn tại do verifyToken đã chạy trước đó
-    if (!req.user || req.user.role !== 'admin') {
-        sendResponse(res, 403, { error: 'Truy cập bị từ chối. Chỉ Admin mới có quyền.' });
-        return false; // Ngăn request tiếp tục
-    }
-    return true; // Cho phép request tiếp tục
+const isAdmin = async (req) => {
+    return req.user && req.user.role === 'admin';
 };
 
 /**
@@ -61,13 +40,8 @@ const isAdmin = async (req, res) => {
  * Phải được gọi SAU verifyToken.
  * Trả về true nếu là author/admin, false và gửi response lỗi nếu không phải.
  */
-const isAuthor = async (req, res) => {
-    // Vai trò author bao gồm cả admin
-    if (!req.user || (req.user.role !== 'author' && req.user.role !== 'admin')) {
-        sendResponse(res, 403, { error: 'Truy cập bị từ chối. Chỉ Author/Admin mới có quyền.' });
-        return false;
-    }
-    return true;
+const isAuthor = async (req) => {
+    return req.user && (req.user.role === 'author' || req.user.role === 'admin');
 };
 
 /**
@@ -80,7 +54,6 @@ const isReader = async (req, res) => {
     // Bất kỳ user nào có req.user (tức là đã đăng nhập thành công) đều được coi là Reader
     // Hoặc kiểm tra rõ ràng role: (req.user.role === 'reader' || req.user.role === 'author' || req.user.role === 'admin')
     if (!req.user) {
-        // Mặc dù verifyToken đã xử lý, nhưng đây là kiểm tra bổ sung
         sendResponse(res, 403, { error: 'Truy cập bị từ chối. Vui lòng đăng nhập.' });
         return false;
     }

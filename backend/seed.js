@@ -5,7 +5,7 @@ const seedDatabase = async () => {
   try {
     await db.init();
     console.log(
-      "Bắt đầu tạo dữ liệu thực tế cho web tin tức AI (Cấu trúc Category mới)..."
+      "Bắt đầu tạo dữ liệu thực tế cho web tin tức AI"
     );
 
     // Clear old data

@@ -3,6 +3,7 @@ const { sendResponse } = require("../utils/response");
 const ControllerBase = require("./ControllerBase");
 
 class ArticleController extends ControllerBase {
+  // Lấy tất cả bài viết (public)
   async getAll(req, res) {
     try {
       const articles = await Article.getAll();
@@ -12,24 +13,28 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Lấy bài viết theo ID (public)
   async getById(req, res) {
     try {
       const { id } = req.params;
       const article = await Article.getById(id);
+
       if (!(await this.checkExists(article, res, "Article"))) return;
 
       const related = await Article.getRelatedArticles(
         article.id,
         article.main_category_id
       );
-      this.sendResponse(res, 200, {
+
+      return this.sendResponse(res, 200, {
         data: { ...article, related_articles: related },
       });
     } catch (err) {
-      this.handleError(res, err);
+      return this.handleError(res, err);
     }
   }
 
+  // Lấy bài viết theo danh mục (public)
   async getByCategory(req, res) {
     try {
       const { categoryId } = req.params;
@@ -40,6 +45,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Tìm kiếm bài viết (public)
   async search(req, res) {
     try {
       const { q } = req.query;
@@ -54,6 +60,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Lấy tất cả bài viết (public)
   async getLatest(req, res) {
     try {
       const articles = await Article.getLatest();
@@ -63,6 +70,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Lấy bài viết nhiều bình luận nhất (public)
   async getTopCommented(req, res) {
     try {
       const limit = parseInt(req.query?.limit, 10) || 5;
@@ -73,6 +81,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Lấy bài viết ngẫu nhiên (public)
   async getRandom(req, res) {
     try {
       const limit = parseInt(req.query?.limit, 10) || 3;
@@ -83,6 +92,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
+  // Tạo bài viết mới (author)
   async create(req, res) {
     try {
       const { title, description, content, main_category_id, sub_categories } =
@@ -111,7 +121,7 @@ class ArticleController extends ControllerBase {
     }
   }
 
-  // Lấy tất cả bài viết của một tác giả (public)
+  // Lấy tất cả bài viết của một tác giả
   async getByAuthor(req, res) {
     try {
       const { authorId } = req.params;
@@ -119,17 +129,17 @@ class ArticleController extends ControllerBase {
       const limit = parseInt(req.query.limit) || 10;
       const offset = (page - 1) * limit;
 
-      const articles = await Article.getByAuthor(authorId, limit, offset); // chỉ bài published
+      const articles = await Article.getByAuthor(authorId, limit, offset);
       this.sendResponse(res, 200, { data: articles });
     } catch (err) {
       this.handleError(res, err);
     }
   }
 
-  // Lấy tất cả bài viết đã xuất bản của chính tác giả (author đăng nhập)
+  // Lấy tất cả bài viết đã xuất bản của chính tác giả
   async getMyArticles(req, res) {
     try {
-      const authorId = req.user.id; // lấy từ token
+      const authorId = req.user.id;
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 10;
       const offset = (page - 1) * limit;
@@ -139,10 +149,13 @@ class ArticleController extends ControllerBase {
         limit,
         offset,
         false
-      ); // false = chỉ lấy published
-      this.sendResponse(res, 200, { data: articles });
+      );
+
+      if (!articles) return this.sendResponse(res, 404, { data: [] });
+
+      return this.sendResponse(res, 200, { data: articles });
     } catch (err) {
-      this.handleError(res, err);
+      return this.handleError(res, err);
     }
   }
 }

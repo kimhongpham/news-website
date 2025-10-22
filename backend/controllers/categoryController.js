@@ -3,6 +3,7 @@ const { sendResponse } = require('../utils/response');
 const ControllerBase = require('./ControllerBase');
 
 class CategoryController extends ControllerBase {
+    // Lấy tất cả danh mục
     async getAll(req, res) {
         try {
             const categories = await Category.findAll();
@@ -10,6 +11,7 @@ class CategoryController extends ControllerBase {
         } catch (err) { this.handleError(res, err); }
     }
 
+    // Tạo danh mục mới
     async create(req, res) {
         try {
             const category = new Category(req.body);

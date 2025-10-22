@@ -38,17 +38,12 @@ class ProfilePage {
 
       switch (user.role) {
         case "author":
-          // Tác giả - hiển thị thông tin tác giả
           subscriptionLink.style.display = "block";
           subscriptionLink.textContent = "Thông tin tác giả";
           subscriptionLink.href = "#authorinfo";
           subscriptionLink.onclick = (e) => {
             e.preventDefault();
             this.showSection("authorinfoSection");
-            // Tải thông tin tác giả trực tiếp
-            this.loadAuthorInfo();
-            // Tải danh sách bài viết của tác giả
-            window.authorInfoHandlerInstance?.loadAuthorArticles();
           };
           break;
 
@@ -257,6 +252,7 @@ class ProfilePage {
 
   // Password change functionality removed for Google login
 
+  // Sửa hồ sơ
   enableEditMode() {
     // Hide view mode and show edit form
     const profileView = document.getElementById("profileView");
@@ -293,6 +289,8 @@ class ProfilePage {
       editBtn.addEventListener("click", () => this.enableEditMode());
     }
   }
+
+  // Tải danh sách chủ đề đã theo dõi
   async loadFollowedCategories() {
     const listContainer = document.getElementById("followedCategoriesList");
     if (!listContainer) return;
@@ -328,14 +326,16 @@ class ProfilePage {
         .map((id) => allCats.find((c) => c.id == id))
         .filter(Boolean);
 
-      // --- Hiển thị danh sách có nút  ---
+      // --- Hiển thị danh sách có nút và có link ---
       listContainer.innerHTML = `
       <ul class="list-group bg-dark border-0 p-0 m-0">
         ${followedCats
           .map(
             (cat) => `
           <li class="list-group-item bg-dark text-light d-flex justify-content-between align-items-center border-0 py-2 px-3">
-            <span>${cat.name}</span>
+            <span class="category-link text-info" data-id="${cat.id}" style="cursor:pointer;">
+              ${cat.name}
+            </span>
             <button class="btn btn-sm btn-outline-danger unfollow-btn" data-id="${cat.id}">❌</button>
           </li>
         `
@@ -344,9 +344,18 @@ class ProfilePage {
       </ul>
     `;
 
+      // --- Gắn sự kiện click để mở trang chủ đề ---
+      listContainer.querySelectorAll(".category-link").forEach((link) => {
+        link.addEventListener("click", (e) => {
+          const catId = e.target.dataset.id;
+          window.location.href = `formcategory.html?id=${catId}`;
+        });
+      });
+
       // --- Gắn sự kiện cho các nút Unfollow ---
       listContainer.querySelectorAll(".unfollow-btn").forEach((btn) => {
         btn.addEventListener("click", async (e) => {
+          e.stopPropagation(); // tránh xung đột click
           const catId = e.target.dataset.id;
           try {
             const res = await fetch(

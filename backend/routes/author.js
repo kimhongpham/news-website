@@ -9,70 +9,69 @@ const handleAuthorRoutes = async (req, res) => {
   const method = req.method;
 
   try {
-    // ✅ 1️⃣ PUBLIC ROUTE: lấy bài viết theo authorId (không cần token)
+    // Lấy bài viết theo authorId
     const authorArticlesMatch = path.match(/^\/author\/(\d+)\/articles$/);
     if (authorArticlesMatch && method === "GET") {
       req.params = { authorId: authorArticlesMatch[1] };
-      return await articleController.getByAuthor(req, res); // public nên KHÔNG gọi verifyToken
+      return await articleController.getByAuthor(req, res);
     }
 
-    // ✅ 2️⃣ PRIVATE ROUTES: cần token + quyền author
-    const tokenOk = await verifyToken(req, res);
-    if (!tokenOk) return true;
+    const tokenOk = await verifyToken(req);
+    if (!tokenOk)
+      return sendResponse(res, 401, { error: "Token không hợp lệ hoặc thiếu." });
 
-    const isOk = await isAuthor(req, res);
-    if (!isOk) return true;
+    const isOk = await isAuthor(req);
+    if (!isOk)
+      return sendResponse(res, 403, { error: "Chỉ Author hoặc Admin mới có quyền." });
 
-    // --- CREATE ---
+    // Tạo bài viết mới
     if (method === "POST" && path === "/author/articles") {
       req.body.author_id = req.user.id;
-      await adminArticleController.create(req, res);
-      return true;
+      return await adminArticleController.create(req, res);
     }
 
-    // --- UPDATE ---
+    // Cập nhật bài viết
     const articleIdMatch = path.match(/^\/author\/articles\/(\d+)$/);
     if (articleIdMatch && method === "PUT") {
       req.params = { id: articleIdMatch[1] };
-      await adminArticleController.update(req, res);
-      return true;
+      return await adminArticleController.update(req, res);
     }
 
-    // --- DELETE ---
+    // Lấy bài viết theo ID
+    if (articleIdMatch && method === "GET") {
+      req.params = { id: articleIdMatch[1] };
+      return await adminArticleController.getById(req, res);
+    }
+
+    // Xoá bài viết
     if (articleIdMatch && method === "DELETE") {
       req.params = { id: articleIdMatch[1] };
-      await adminArticleController.delete(req, res);
-      return true;
+      return await adminArticleController.delete(req, res);
     }
 
-    // --- GET MY ARTICLES ---
+    // Lấy bài viết của chính author đăng nhập
     if (method === "GET" && path === "/me/articles") {
-      req.params.authorId = req.user.id;
-      await adminArticleController.getByAuthor(req, res);
-      return true;
+      req.params = { authorId: req.user.id };
+      return await articleController.getByAuthor(req, res);
     }
 
-    // --- FOLLOW SYSTEM ---
+    // Quản lý danh mục theo dõi
     if (method === "GET" && path === "/author/followed-categories") {
-      await userController.getFollowedCategories(req, res);
-      return true;
+      return await userController.getFollowedCategories(req, res);
     }
 
     if (method === "POST" && path === "/author/follow-category") {
-      await userController.followCategory(req, res);
-      return true;
+      return await userController.followCategory(req, res);
     }
 
     if (method === "POST" && path === "/author/unfollow-category") {
-      await userController.unfollowCategory(req, res);
-      return true;
+      return await userController.unfollowCategory(req, res);
     }
 
     return false;
   } catch (err) {
     console.error("Lỗi định tuyến author:", err);
-    sendResponse(res, 500, { error: "Internal Server Error" });
-    return true;
+    return sendResponse(res, 500, { error: "Internal Server Error" });
   }
 };
 

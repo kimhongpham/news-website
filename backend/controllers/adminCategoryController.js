@@ -3,6 +3,7 @@ const { sendResponse } = require('../utils/response');
 const ControllerBase = require('./ControllerBase');
 
 class AdminCategoryController extends ControllerBase {
+    // Lấy tất cả danh mục
     async getAll(req, res) {
         try {
             const categories = await Category.findAll();
@@ -10,6 +11,7 @@ class AdminCategoryController extends ControllerBase {
         } catch (err) { this.handleError(res, err); }
     }
 
+    // Tạo danh mục mới
     async create(req, res) {
         try {
             const { name } = req.body;
@@ -23,6 +25,7 @@ class AdminCategoryController extends ControllerBase {
         }
     }
 
+    // Cập nhật danh mục
     async update(req, res) {
         try {
             const { id } = req.params;
@@ -39,6 +42,7 @@ class AdminCategoryController extends ControllerBase {
         }
     }
 
+    // Xóa danh mục
     async delete(req, res) {
         try {
             const { id } = req.params;

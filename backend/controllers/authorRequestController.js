@@ -73,7 +73,7 @@ class AuthorRequestController extends ControllerBase {
   // Người dùng xem yêu cầu của chính mình
   async getMyAuthorRequest(req, res) {
     try {
-      const userId = req.user?.id; // phòng undefined
+      const userId = req.user?.id;
 
       if (!userId) {
         return this.sendResponse(res, 401, {

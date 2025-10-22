@@ -6,7 +6,6 @@ dotenv.config();
 
 const HF_API_URL = "https://api-inference.huggingface.co/models/VietAI/vit5-base-vietnews-summarization";
 
-// --- Hàm clean text triệt để ---
 function cleanText(text) {
   return text
     .normalize("NFKC")
@@ -18,7 +17,7 @@ function cleanText(text) {
     .trim();
 }
 
-// --- Tóm tắt 1 chunk với retry ---
+// Hàm tóm tắt 1 chunk văn bản
 async function summarizeChunk(text, retries = 3) {
   if (!text || text.trim().length < 20) {
     return null;
@@ -44,7 +43,6 @@ async function summarizeChunk(text, retries = 3) {
     // Kiểm tra status
     if (!response.ok) {
       if (response.status === 503 && retries > 0) {
-        // Model đang tải, retry
         await new Promise(r => setTimeout(r, 2000));
         return summarizeChunk(text, retries - 1);
       }
@@ -65,7 +63,6 @@ async function summarizeChunk(text, retries = 3) {
   }
 }
 
-// --- Controller tóm tắt ---
 exports.summarize = async (req, res) => {
   try {
     let { text, articleId } = req.body;

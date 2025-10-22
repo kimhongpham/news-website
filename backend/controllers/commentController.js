@@ -3,6 +3,7 @@ const { sendResponse } = require("../utils/response");
 const ControllerBase = require('./ControllerBase');
 
 class CommentController extends ControllerBase {
+  // Tạo bình luận mới
   async create(req, res) {
     try {
       const { articleId, content } = req.body;
@@ -10,7 +11,6 @@ class CommentController extends ControllerBase {
       if (!articleId || !content)
         return this.sendResponse(res, 400, { error: "Thiếu thông tin bình luận." });
 
-      // Lấy ID user từ token
       const userId = req.user?.id || null;
 
       const comment = new Comment({
@@ -40,6 +40,7 @@ class CommentController extends ControllerBase {
     }
   }
 
+  // Lấy bình luận đã phê duyệt theo bài viết
   async getApprovedByArticle(req, res) {
     try {
       const { articleId } = req.params;

@@ -52,7 +52,6 @@ class Comment extends BaseModel {
     return this;
   }
 
-  // Lấy comment đã duyệt theo bài viết
   // Lấy comment đã duyệt theo bài viết, kèm thông tin người dùng
   static async findApprovedByArticle(articleId) {
     const [rows] = await db.query(

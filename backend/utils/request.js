@@ -1,6 +1,6 @@
 /**
- * @param {object} req Đối tượng yêu cầu của Node.js.
- * @returns {Promise<object>} Một Promise chứa dữ liệu JSON đã được parse.
+ * @param {object} req 
+ * @returns {Promise<object>} 
  */
 function getRequestBody(req) {
   return new Promise((resolve, reject) => {

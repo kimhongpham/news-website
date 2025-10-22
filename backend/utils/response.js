@@ -5,8 +5,15 @@
  * @param {object} payload Dữ liệu JSON cần gửi.
  */
 function sendResponse(res, statusCode, payload) {
-    res.writeHead(statusCode, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(payload));
+  if (res.writableEnded) {
+    console.warn("Response đã được gửi trước đó! Bỏ qua lần gửi trùng.");
+    console.trace("Gọi lại sendResponse ở:");
+    return;
+  }
+
+  console.log(`Gửi response ${statusCode}:`, payload);
+  res.writeHead(statusCode, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(payload));
 }
 
 module.exports = { sendResponse };

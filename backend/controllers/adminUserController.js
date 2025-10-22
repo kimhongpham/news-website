@@ -2,6 +2,7 @@ const User = require('../models/User');
 const ControllerBase = require('./ControllerBase');
 
 class AdminUserController extends ControllerBase {
+    // Lấy tất cả người dùng
     async getAll(req, res) {
         try {
             const users = await User.findAll();
@@ -11,6 +12,7 @@ class AdminUserController extends ControllerBase {
         }
     }
 
+    // Xóa người dùng
     async delete(req, res) {
         try {
             const { id } = req.params;
