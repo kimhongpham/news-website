@@ -96,6 +96,19 @@ class Database {
     }
   }
 
+  async query(sql, params = []) {
+    const connection = await this.pool.getConnection();
+    try {
+      const [rows] = await connection.query(sql, params);
+      return rows;
+    } catch (err) {
+      console.error("❌ Lỗi khi thực thi query:", err.message);
+      throw err;
+    } finally {
+      connection.release();
+    }
+  }
+
   async init() {
     try {
       this.pool = mysql.createPool(this.config);
