@@ -12,7 +12,7 @@ class Database {
       connectionLimit: 10,
       queueLimit: 0,
     };
-    this.dbName = process.env.DB_NAME || "news_website";
+    this.dbName = process.env.DB_NAME || "railway";
     this.pool = null;
   }
 

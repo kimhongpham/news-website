@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:3000"; // Backend API
+// const API_BASE = "http://localhost:3000"; // Backend API
 
 /* -------------------- Helper -------------------- */
 async function fetchJson(url, opts = {}) {
