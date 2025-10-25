@@ -101,9 +101,6 @@ class Database {
     try {
       const [rows] = await connection.query(sql, params);
       return rows;
-    } catch (err) {
-      console.error("❌ Lỗi khi thực thi query:", err.message);
-      throw err;
     } finally {
       connection.release();
     }
