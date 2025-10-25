@@ -49,9 +49,7 @@ const serveStaticFile = (req, res, pathname) => {
       }
 
       const ext = path.extname(filePath);
-      res.writeHead(200, {
-        "Content-Type": mimeTypes[ext] || "application/octet-stream",
-      });
+      res.writeHead(200, { "Content-Type": mimeTypes[ext] || "application/octet-stream" });
       fs.createReadStream(filePath).pipe(res);
     });
     return;
@@ -86,26 +84,12 @@ const serveStaticFile = (req, res, pathname) => {
 };
 
 // Tạo server
-// Tạo server HTTP
 const server = http.createServer(async (req, res) => {
-  const allowedOrigins = [
-    "https://news-website-frontend-vert.vercel.app",
-    "http://localhost:5500",
-  ];
-
-  const origin = req.headers.origin;
-  if (allowedOrigins.includes(origin)) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-  }
-  res.setHeader("Vary", "Origin");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, DELETE, OPTIONS"
-  );
+  // CORS headers
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  res.setHeader("Access-Control-Allow-Credentials", "true");
 
-  // Xử lý preflight request (OPTIONS)
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     return res.end();
@@ -128,11 +112,28 @@ const server = http.createServer(async (req, res) => {
     const pathname = parsedUrl.pathname;
 
     try {
+      // Public routes
       if (await handlePublicRoutes(req, res)) return;
-      if (pathname.startsWith("/reader") && await handleReaderRoutes(req, res)) return;
-      if (pathname.startsWith("/author") && await handleAuthorRoutes(req, res)) return;
-      if (pathname.startsWith("/admin") && await handleAdminRoutes(req, res)) return;
 
+      // Reader routes
+      if (pathname.startsWith("/reader")) {
+        const handled = await handleReaderRoutes(req, res);
+        if (handled) return;
+      }
+
+      // Author routes
+      if (pathname.startsWith("/author")) {
+        const handled = await handleAuthorRoutes(req, res);
+        if (handled) return;
+      }
+
+      // Admin routes
+      if (pathname.startsWith("/admin")) {
+        const handled = await handleAdminRoutes(req, res);
+        if (handled) return;
+      }
+
+      // Không tìm thấy route API
       if (
         pathname.startsWith("/api") ||
         pathname.startsWith("/admin") ||
@@ -144,6 +145,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      // Serve file tĩnh
       serveStaticFile(req, res, pathname);
     } catch (err) {
       sendServerError(res, err);
