@@ -32,12 +32,15 @@ class Database {
   // ✅ Hàm truy vấn chuẩn, chỉ trả về `rows`
   async query(sql, params = []) {
     if (!this.pool) {
-      throw new Error("Database pool chưa được khởi tạo — hãy gọi db.init() trước.");
+      throw new Error(
+        "❌ Database pool chưa được khởi tạo — hãy gọi db.init() trước."
+      );
     }
+
     const connection = await this.pool.getConnection();
     try {
-      const [rows] = await connection.query(sql, params);
-      return rows; // ✅ CHỈ TRẢ VỀ ROWS
+      const result = await connection.query(sql, params);
+      return result; // ✅ Giữ nguyên cấu trúc [rows, fields]
     } finally {
       connection.release();
     }
