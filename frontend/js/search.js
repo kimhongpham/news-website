@@ -66,7 +66,6 @@ async function fetchSearchResults(keyword) {
     if (!keyword) return [];
 
     try {
-        // Đã sửa: thay 'keyword' bằng 'q' trong query string
         const res = await fetch(`${API_BASE}/articles/search?q=${encodeURIComponent(keyword)}`);
         if (!res.ok) {
             const errorText = await res.text();
